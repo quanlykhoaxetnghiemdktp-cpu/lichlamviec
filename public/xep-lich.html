@@ -468,6 +468,85 @@ body.readonly-mode .cell-add-btn {
 
 
 
+
+<style id="guestMinimalStyle">
+body.guest-mode #portalSwitchBar,
+body.guest-mode .tabs,
+body.guest-mode .toolbar,
+body.guest-mode .edit-only,
+body.guest-mode #view-groups,
+body.guest-mode #view-tua,
+body.guest-mode #view-matrix,
+body.guest-mode #view-stats,
+body.guest-mode #view-balances,
+body.guest-mode #view-comp,
+body.guest-mode #view-history,
+body.guest-mode #view-accounts,
+body.guest-mode .topbar .sub,
+body.guest-mode .topbar button:not(#btnGuestLogin) {
+  display: none !important;
+}
+body.guest-mode .topbar {
+  justify-content: space-between;
+}
+body.guest-mode #view-schedule {
+  display: block !important;
+}
+body.guest-mode td.cell-click,
+body.guest-mode .cell-click {
+  pointer-events: none;
+  cursor: default;
+}
+</style>
+
+
+<style id="strictStatsAndAuthStyle">
+/* THỐNG KÊ CÔNG: KHÔNG ĐƯỢC SỬA DÙ Ở TÀI KHOẢN NÀO (KỂ CẢ ADMIN) */
+#view-stats input,
+#view-stats select,
+#view-stats textarea,
+#view-stats button.edit-only,
+#view-stats .edit-only,
+#view-stats [contenteditable="true"] {
+  pointer-events: none !important;
+  opacity: 0.72;
+  background-color: #f1f5f9 !important;
+  cursor: not-allowed !important;
+}
+#view-stats .readonly-stats-banner {
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  color: #334155;
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+  margin-bottom: 10px;
+}
+
+/* KHI CHƯA ĐĂNG NHẬP: KHÓA MỌI CHỖ CHỈNH SỬA TRÊN LỊCH, NHÓM, TUA, MA TRẬN, NGÀY PHÉP & BÙ */
+body.guest-mode #view-schedule input,
+body.guest-mode #view-schedule select,
+body.guest-mode #view-schedule textarea,
+body.guest-mode #view-groups input,
+body.guest-mode #view-groups select,
+body.guest-mode #view-groups button,
+body.guest-mode #view-tua input,
+body.guest-mode #view-tua select,
+body.guest-mode #view-tua button,
+body.guest-mode #view-matrix input,
+body.guest-mode #view-matrix select,
+body.guest-mode #view-matrix button,
+body.guest-mode #view-balances input,
+body.guest-mode #view-balances select,
+body.guest-mode #view-balances button,
+body.guest-mode #view-balances .edit-only {
+  pointer-events: none !important;
+  opacity: 0.65;
+  cursor: not-allowed !important;
+}
+</style>
+
 </head>
 <body>
 <div id="portalSwitchBar" style="background:#0f172a;color:#fff;padding:7px 16px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:12.5px;">
@@ -2100,5 +2179,152 @@ initHeader();
   }
 })();
 </script>
+
+<script id="guestMinimalScript">
+(function initGuestMinimalMode() {
+  function getSession() {
+    try {
+      const raw = sessionStorage.getItem('BM_XN_006_04_AUTH_SESSION');
+      if (!raw) return null;
+      const s = JSON.parse(raw);
+      if (s && s.user && (!s.expireAt || s.expireAt > Date.now())) return s;
+    } catch (e) {}
+    return null;
+  }
+
+  function ensureGuestLoginBtn() {
+    const topbar = document.querySelector('.topbar');
+    if (!topbar) return;
+    if (!document.getElementById('btnGuestLogin')) {
+      const btn = document.createElement('button');
+      btn.id = 'btnGuestLogin';
+      btn.className = 'primary';
+      btn.textContent = 'Đăng nhập';
+      btn.style.cssText = 'background:#0f766e;color:#fff;border:none;border-radius:8px;padding:8px 16px;font-weight:700;cursor:pointer;';
+      btn.onclick = function() {
+        if (typeof openLoginModal === 'function') {
+          openLoginModal();
+        } else {
+          const u = prompt('Tài khoản:', 'admin');
+          const p = prompt('Mật khẩu:', '');
+          if (u === 'admin' && p === '123456') {
+            sessionStorage.setItem('BM_XN_006_04_AUTH_SESSION', JSON.stringify({ user: 'admin', expireAt: Date.now() + 3600000 }));
+            applyGuestMode();
+            location.reload();
+          } else if (u !== null) {
+            alert('Sai tài khoản hoặc mật khẩu!');
+          }
+        }
+      };
+      topbar.appendChild(btn);
+    }
+  }
+
+  function applyGuestMode() {
+    ensureGuestLoginBtn();
+    const s = getSession();
+    const btnGuest = document.getElementById('btnGuestLogin');
+    if (s) {
+      document.body.classList.remove('guest-mode');
+      if (btnGuest) btnGuest.style.display = 'none';
+    } else {
+      document.body.classList.add('guest-mode');
+      if (btnGuest) btnGuest.style.display = 'inline-block';
+      ['groups','tua','matrix','stats','balances','comp','history','accounts'].forEach(id => {
+        const el = document.getElementById('view-' + id);
+        if (el) el.classList.add('hidden');
+      });
+      const sched = document.getElementById('view-schedule');
+      if (sched) sched.classList.remove('hidden');
+    }
+  }
+
+  const _origRestore = window.restoreAuthSession;
+  if (typeof _origRestore === 'function') {
+    window.restoreAuthSession = function() {
+      _origRestore.apply(this, arguments);
+      applyGuestMode();
+    };
+  }
+
+  document.addEventListener('DOMContentLoaded', applyGuestMode);
+  setTimeout(applyGuestMode, 100);
+  setInterval(applyGuestMode, 1000);
+})();
+</script>
+
+
+<script id="strictStatsAndAuthScript">
+(function enforceStrictStatsAndAuth() {
+  function lockStatsAlways() {
+    const statsView = document.getElementById('view-stats');
+    if (!statsView) return;
+    if (!statsView.querySelector('.readonly-stats-banner')) {
+      const b = document.createElement('div');
+      b.className = 'readonly-stats-banner';
+      b.textContent = '🔒 Thống kê công là dữ liệu tổng hợp tự động — CHỈ XEM, không được chỉnh sửa dù ở bất kỳ tài khoản nào (kể cả admin).';
+      statsView.insertBefore(b, statsView.firstChild);
+    }
+    statsView.querySelectorAll('input, select, textarea').forEach(el => {
+      el.setAttribute('disabled', 'disabled');
+      el.setAttribute('readonly', 'readonly');
+    });
+    statsView.querySelectorAll('[contenteditable="true"]').forEach(el => {
+      el.setAttribute('contenteditable', 'false');
+    });
+  }
+
+  function hasValidSession() {
+    try {
+      const raw = sessionStorage.getItem('BM_XN_006_04_AUTH_SESSION');
+      if (!raw) return false;
+      const s = JSON.parse(raw);
+      return !!(s && s.user && (!s.expireAt || s.expireAt > Date.now()));
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function lockEditControlsForGuest() {
+    const loggedIn = hasValidSession();
+    const editViews = ['view-groups', 'view-tua', 'view-matrix', 'view-balances'];
+    editViews.forEach(vid => {
+      const el = document.getElementById(vid);
+      if (!el) return;
+      el.querySelectorAll('input, select, textarea, button.edit-only').forEach(ctrl => {
+        if (!loggedIn) {
+          ctrl.setAttribute('disabled', 'disabled');
+          ctrl.dataset.guestLocked = '1';
+        } else if (ctrl.dataset.guestLocked === '1') {
+          ctrl.removeAttribute('disabled');
+          delete ctrl.dataset.guestLocked;
+        }
+      });
+    });
+  }
+
+  // Intercept saveLeaveBalancesToCloud to enforce login
+  const origSaveBal = window.saveLeaveBalancesToCloud;
+  if (typeof origSaveBal === 'function') {
+    window.saveLeaveBalancesToCloud = function() {
+      if (!hasValidSession()) {
+        alert('Bạn phải đăng nhập tài khoản mới được chỉnh sửa Ngày phép & Ngày bù!');
+        return;
+      }
+      return origSaveBal.apply(this, arguments);
+    };
+  }
+
+  function runAllGuards() {
+    lockStatsAlways();
+    lockEditControlsForGuest();
+  }
+
+  document.addEventListener('DOMContentLoaded', runAllGuards);
+  setTimeout(runAllGuards, 150);
+  setInterval(runAllGuards, 1000);
+})();
+</script>
+
 </body>
 </html>
