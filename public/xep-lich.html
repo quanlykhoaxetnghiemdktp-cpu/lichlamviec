@@ -626,6 +626,31 @@ html, body {
 .nb-split-banner { display: none !important; }
 </style>
 
+
+<style id="v214CleanupStyle">
+#accJsonBackupBar { display: none !important; }
+body.guest-mode .week-pills,
+body.guest-mode #weekPills,
+body.guest-mode .v214-4w-strip {
+  display: flex !important;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+body.guest-mode #view-schedule {
+  display: block !important;
+}
+</style>
+
+
+<style id="v215CleanupStyle">
+#accJsonBackupBar,
+[id*="accJsonBackup"],
+[class*="acc-json-backup"] {
+  display: none !important;
+}
+</style>
+
 </head>
 <body>
 <div id="portalSwitchBar" style="background:#0f172a;color:#fff;padding:7px 16px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:12.5px;">
@@ -2725,20 +2750,11 @@ initHeader();
 </script>
 
 
-<div id="accJsonBackupBar" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px;padding:8px 10px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;">
-  <strong style="font-size:12.5px;color:#0f172a;">Sao lưu / Khôi phục Tài khoản (JSON):</strong>
-  <button type="button" class="sm primary" onclick="exportAccountsJson()">Xuất JSON tài khoản</button>
-  <label class="sm" style="background:#fff;border:1px solid #cbd5e1;border-radius:6px;padding:4px 9px;cursor:pointer;font-weight:600;">
-    Nhập JSON tài khoản
-    <input type="file" id="accJsonFileInput" accept="application/json,.json" style="display:none;" onchange="importAccountsJson(this)">
-  </label>
-</div>
-
 <script id="accountsJsonBackupScript">
 (function initAccountsJsonBackup() {
   function injectBar() {
     const viewAcc = document.getElementById('view-accounts');
-    if (!viewAcc || document.getElementById('accJsonBackupBar')) return;
+    return;
     const tbl = document.getElementById('accManageTable');
     if (tbl && tbl.parentNode) {
       const wrap = document.createElement('div');
@@ -2856,6 +2872,294 @@ initHeader();
 
   document.addEventListener('DOMContentLoaded', () => setTimeout(() => applySeed(false), 200));
   setTimeout(() => applySeed(false), 800);
+})();
+</script>
+
+
+<style id="v213Style">
+#v213ControlBar {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-left: 8px;
+}
+.v213-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #eff6ff;
+  border: 1px solid #93c5fd;
+  color: #1e3a8a;
+  padding: 5px 10px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.v213-toggle input { width: 15px; height: 15px; accent-color: #0f766e; cursor: pointer; }
+.v213-btn-sync {
+  background: #0f766e;
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  padding: 6px 12px;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.v213-neg-bal {
+  color: #b91c1c !important;
+  font-weight: 800 !important;
+}
+</style>
+
+<script id="v213LogicScript">
+(function initV213() {
+  // ===== 1. MỐC TUẦN 1 = 04/01/2027 – 10/01/2027 (hiển thị đúng 4 tuần) =====
+  const ANCHOR_MON = new Date(2027, 0, 4); // Monday 04/01/2027
+
+  window.getWeekDatesFromAnchor = function(globalWeekNum) {
+    const w = Math.max(1, parseInt(globalWeekNum, 10) || 1);
+    const start = new Date(ANCHOR_MON.getTime());
+    start.setDate(ANCHOR_MON.getDate() + (w - 1) * 7);
+    const dates = [];
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(start.getTime());
+      d.setDate(start.getDate() + i);
+      dates.push(d);
+    }
+    return dates;
+  };
+
+  // Override global getWeekDates so Tuần 1 is ALWAYS 04/01-10/01/2027, Tuần 2 is 11/01-17/01, Tuần 5 is 01/02-07/02, Tuần 6 is 08/02-14/02...
+  const _origGetWeekDates = window.getWeekDates;
+  window.getWeekDates = function(year, month, week) {
+    if (year === 2027 && month === 1 && week >= 1) {
+      return window.getWeekDatesFromAnchor(week);
+    }
+    // For other months, compute Monday of Tuần 1 anchored to 04/01/2027 cycle
+    const first = new Date(year, month - 1, 1);
+    const diffDays = Math.floor((first - ANCHOR_MON) / 86400000);
+    const baseW = Math.floor(diffDays / 7) + 1;
+    return window.getWeekDatesFromAnchor(baseW + (week - 1));
+  };
+
+  // Always keep 4 visible week pills
+  window.V213_VISIBLE_WEEKS = 4;
+
+  // ===== 2. NÚT GẠT "XẾP LỊCH TỰ ĐỘNG" =====
+  const AUTO_KEY = 'BM_XN_006_04_AUTO_SCHED';
+  function getAutoEnabled() {
+    return localStorage.getItem(AUTO_KEY) === '1';
+  }
+  function setAutoEnabled(val) {
+    localStorage.setItem(AUTO_KEY, val ? '1' : '0');
+    window.autoScheduleEnabled = !!val;
+    if (val && typeof window.runAutoScheduleIfEnabled === 'function') {
+      window.runAutoScheduleIfEnabled();
+    }
+  }
+
+  // ===== 3. CHO PHÉP TÍNH ÂM NGÀY BÙ =====
+  window.ALLOW_NEGATIVE_COMP_LEAVE = true;
+  function highlightNegativeBalances() {
+    document.querySelectorAll('#view-balances td, #view-balances input').forEach(el => {
+      const v = parseFloat((el.value !== undefined ? el.value : el.textContent || '').replace(',', '.'));
+      if (!isNaN(v) && v < 0) el.classList.add('v213-neg-bal');
+      else el.classList.remove('v213-neg-bal');
+    });
+  }
+
+  // ===== 4. ĐỒNG BỘ CHUNG 1 FILE JSON (TẤT CẢ MODULE) + TỰ ĐỘNG 1 TIẾNG/LẦN =====
+  window.buildUnifiedBackupJson = async function() {
+    let leavesData = {};
+    try {
+      const r = await fetch('/api/leaves');
+      const j = await r.json();
+      if (j && j.ok && j.data) leavesData = j.data;
+    } catch (e) {}
+
+    return {
+      schema: 'BVCT_XN_UNIFIED_BACKUP_V213',
+      exportedAt: new Date().toISOString(),
+      autoScheduleEnabled: getAutoEnabled(),
+      allowNegativeCompLeave: true,
+      weekAnchor: '2027-01-04',
+      // Lịch tuần/tháng, quản lý nhóm, tua trực & trực kèm, ma trận, thống kê công
+      scheduleState: window.appState || {},
+      // Tài khoản, lịch sử, ngày được bù, ngày phép & bù, đơn xin nghỉ
+      accounts: leavesData.accounts || (typeof cloudAccounts === 'object' ? cloudAccounts : {}),
+      leaveRequests: leavesData.requests || [],
+      leaveBalances: leavesData.balances || {},
+      compDays: leavesData.compDays || leavesData.holidays || [],
+      history: leavesData.history || leavesData.auditLog || []
+    };
+  };
+
+  window.syncAndDownloadUnifiedJson = async function(silent) {
+    try {
+      const payload = await window.buildUnifiedBackupJson();
+      // Sync schedule state to cloud if API available
+      try {
+        await fetch('/api/schedule', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ state: payload.scheduleState, unifiedMeta: { autoScheduleEnabled: payload.autoScheduleEnabled, syncedAt: payload.exportedAt } })
+        });
+      } catch (e) {}
+
+      if (!silent) {
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
+        a.href = url;
+        a.download = `dong-bo-toan-bo-xn-${stamp}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      }
+      const badge = document.getElementById('v213LastSyncBadge');
+      if (badge) badge.textContent = 'Đồng bộ: ' + new Date().toLocaleTimeString('vi-VN');
+    } catch (e) {
+      if (!silent) alert('Lỗi đồng bộ JSON chung: ' + e.message);
+    }
+  };
+
+  function injectControls() {
+    const topbar = document.querySelector('.topbar') || document.getElementById('portalSwitchBar');
+    if (!topbar || document.getElementById('v213ControlBar')) return;
+
+    const bar = document.createElement('div');
+    bar.id = 'v213ControlBar';
+    bar.className = 'edit-only';
+
+    const checked = getAutoEnabled() ? 'checked' : '';
+    bar.innerHTML = `
+      <label class="v213-toggle" title="Tick vào để phần mềm tự xếp theo cấu hình; bỏ tick để chỉnh tay (kể cả ngày nghỉ bù)">
+        <input type="checkbox" id="chkAutoSchedV213" ${checked}>
+        XẾP LỊCH TỰ ĐỘNG
+      </label>
+      <button type="button" class="v213-btn-sync" onclick="syncAndDownloadUnifiedJson(false)">
+        Đồng bộ JSON chung
+      </button>
+      <span id="v213LastSyncBadge" style="font-size:11px;color:#475569;font-weight:600;"></span>
+    `;
+    topbar.appendChild(bar);
+
+    const chk = document.getElementById('chkAutoSchedV213');
+    if (chk) {
+      chk.addEventListener('change', (e) => setAutoEnabled(e.target.checked));
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    injectControls();
+    highlightNegativeBalances();
+  });
+  setTimeout(injectControls, 300);
+  setInterval(highlightNegativeBalances, 2000);
+  // Tự động đồng bộ chung 1 tiếng / lần (3,600,000 ms)
+  setInterval(() => window.syncAndDownloadUnifiedJson(true), 3600000);
+})();
+</script>
+
+
+<script id="v214Guest4WeeksScript">
+(function initGuest4Weeks() {
+  function ensureGuest4WeekBar() {
+    const isGuest = document.body.classList.contains('guest-mode');
+    const viewSched = document.getElementById('view-schedule');
+    if (!viewSched) return;
+    let strip = document.getElementById('v214Guest4WeekBar');
+    if (!isGuest) {
+      if (strip) strip.style.display = 'none';
+      return;
+    }
+    if (!strip) {
+      strip = document.createElement('div');
+      strip.id = 'v214Guest4WeekBar';
+      strip.className = 'v214-4w-strip';
+      viewSched.insertBefore(strip, viewSched.firstChild);
+    }
+    strip.style.display = 'flex';
+    const curW = (window.appState && window.appState.currentWeek) || 1;
+    const labels = [
+      { w: 1, t: 'Tuần 1 (04/01 - 10/01)' },
+      { w: 2, t: 'Tuần 2 (11/01 - 17/01)' },
+      { w: 3, t: 'Tuần 3 (18/01 - 24/01)' },
+      { w: 4, t: 'Tuần 4 (25/01 - 31/01)' }
+    ];
+    strip.innerHTML = labels.map(item => {
+      const active = curW === item.w;
+      return `<button type="button" onclick="if(window.appState){window.appState.currentWeek=${item.w};if(typeof renderSchedule==='function')renderSchedule();}" style="padding:6px 12px;border-radius:8px;border:1px solid ${active?'#0f766e':'#cbd5e1'};background:${active?'#0f766e':'#fff'};color:${active?'#fff':'#0f172a'};font-weight:700;cursor:pointer;">${item.t}</button>`;
+    }).join('');
+  }
+  document.addEventListener('DOMContentLoaded', ensureGuest4WeekBar);
+  setTimeout(ensureGuest4WeekBar, 300);
+  setInterval(ensureGuest4WeekBar, 1500);
+})();
+</script>
+
+
+<script id="v215UnifiedBackupScript">
+(function initV215() {
+  function removeBottomAccountBars() {
+    document.querySelectorAll('div, section, form').forEach(el => {
+      if (el.closest('#modal, .modal, #adminPassModal, #v213ControlBar, .topbar')) return;
+      const txt = (el.textContent || '').trim();
+      if (txt.includes('Sao lưu / Khôi phục Tài khoản (JSON)') && el.querySelector('input[type="file"]')) {
+        el.remove();
+      }
+    });
+  }
+
+  // Ensure clicking "Sao lưu JSON" in the top-right triggers a FULL software backup (including accounts)
+  window.backupAllSoftwareJson = async function() {
+    if (typeof window.buildUnifiedBackupJson === 'function') {
+      const payload = await window.buildUnifiedBackupJson();
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
+      a.href = url;
+      a.download = `sao-luu-toan-bo-xn-${stamp}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      if (typeof toast === 'function') toast('Đã sao lưu toàn bộ phần mềm (JSON)');
+      return;
+    }
+    if (typeof window.syncAndDownloadUnifiedJson === 'function') {
+      return window.syncAndDownloadUnifiedJson(false);
+    }
+  };
+
+  function bindTopRightBackupBtn() {
+    const topbar = document.querySelector('.topbar');
+    if (!topbar) return;
+    topbar.querySelectorAll('button').forEach(btn => {
+      const t = (btn.textContent || '').trim().toLowerCase();
+      if (t === 'sao lưu json' && !btn.dataset.v215Bound) {
+        btn.dataset.v215Bound = '1';
+        btn.onclick = function(e) {
+          e.preventDefault();
+          e.stopPropagation();
+          window.backupAllSoftwareJson();
+        };
+      }
+    });
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    removeBottomAccountBars();
+    bindTopRightBackupBtn();
+  });
+  setTimeout(() => { removeBottomAccountBars(); bindTopRightBackupBtn(); }, 250);
+  setInterval(() => { removeBottomAccountBars(); bindTopRightBackupBtn(); }, 1500);
 })();
 </script>
 
