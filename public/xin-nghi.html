@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Phần Mềm Xin Nghỉ — Khoa Xét Nghiệm</title>
+<style>
+:root {
+  --bg: #f1f5f9;
+  --surface: #ffffff;
+  --surface-2: #f8fafc;
+  --border: #cbd5e1;
+  --text: #0f172a;
+  --muted: #64748b;
+  --primary: #7c3aed;
+  --primary-hover: #6d28d9;
+  --ok: #16a34a;
+  --ok-bg: #dcfce7;
+  --no: #dc2626;
+  --no-bg: #fee2e2;
+  --wait: #d97706;
+  --wait-bg: #fef3c7;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; font-family: 'Segoe UI', system-ui, sans-serif;
+  background: var(--bg); color: var(--text); font-size: 14px;
+}
+.topbar {
+  background: var(--surface); border-bottom: 1px solid #e2e8f0;
+  padding: 12px 18px; display: flex; align-items: center; justify-content: space-between;
+  flex-wrap: wrap; gap: 10px; position: sticky; top: 0; z-index: 40;
+  box-shadow: 0 1px 3px rgba(15,23,42,.05);
+}
+.brand { display: flex; align-items: center; gap: 12px; }
+.brand img { width: 40px; height: 40px; border-radius: 10px; object-fit: cover; }
+.brand h1 { margin: 0; font-size: 16px; }
+.brand .sub { font-size: 12px; color: var(--muted); }
+.container { max-width: 1180px; margin: 16px auto; padding: 0 14px; }
+.card {
+  background: var(--surface); border: 1px solid #e2e8f0;
+  border-radius: 12px; padding: 16px; margin-bottom: 16px;
+  box-shadow: 0 1px 2px rgba(15,23,42,.03);
+}
+.grid-form {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 10px; align-items: end;
+}
+label { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; font-weight: 600; color: #334155; }
+input, select, textarea, button {
+  font-family: inherit; font-size: 13.5px; padding: 8px 10px;
+  border-radius: 8px; border: 1px solid var(--border); background: #fff; color: var(--text);
+}
+button { cursor: pointer; font-weight: 600; }
+button.primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+button.primary:hover { background: var(--primary-hover); }
+button.ok { background: var(--ok); color: #fff; border-color: var(--ok); }
+button.no { background: var(--no); color: #fff; border-color: var(--no); }
+button.sm { padding: 5px 9px; font-size: 12px; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { border: 1px solid #cbd5e1; padding: 8px 9px; text-align: left; vertical-align: middle; }
+th { background: #f8fafc; font-weight: 700; }
+.badge {
+  display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 700;
+}
+.badge.pending { background: var(--wait-bg); color: var(--wait); }
+.badge.approved { background: var(--ok-bg); color: var(--ok); }
+.badge.rejected { background: var(--no-bg); color: var(--no); }
+.note-box {
+  background: #eff6ff; color: #1e40af; border: 1px solid #bfdbfe;
+  padding: 8px 12px; border-radius: 8px; font-size: 12.5px; margin-bottom: 12px;
+}
+.toast {
+  position: fixed; bottom: 18px; right: 18px; background: #0f172a; color: #fff;
+  padding: 10px 16px; border-radius: 8px; font-size: 13px; z-index: 200;
+}
+.hidden { display: none !important; }
+.modal-bg {
+  position: fixed; inset: 0; background: rgba(15,23,42,.45);
+  display: flex; align-items: center; justify-content: center; z-index: 100;
+}
+.modal {
+  background: #fff; border-radius: 12px; width: min(440px, 94vw); padding: 18px;
+  box-shadow: 0 20px 40px rgba(0,0,0,.22);
+}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="brand">
+    <img src="/logo.png" alt="Logo" onerror="this.style.display='none'">
+    <div>
+      <h1>Phần Mềm Xin Nghỉ — Khoa Xét Nghiệm</h1>
+      <div class="sub">Đồng bộ trực tiếp với Lịch làm việc 4 tuần trên Vercel</div>
+    </div>
+  </div>
+  <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+    <button onclick="window.location.href='/'">← Về Lịch làm việc</button>
+    <button onclick="loadAll()">Làm mới</button>
+    <button id="btnAdminToggle" onclick="toggleAdminMode()">Chế độ người sắp lịch</button>
+  </div>
+</div>
+
+<div class="container">
+  <div class="card">
+    <h3 style="margin:0 0 8px; color:var(--primary);">1. Gửi yêu cầu xin nghỉ (Sau khi có lịch 4 tuần)</h3>
+    <div class="note-box">
+      Thứ tự xin nghỉ được hệ thống tự động <b>sắp xếp từ trên xuống theo thời gian gửi</b>. Người được sắp xếp nghỉ sẽ hiển thị <b>Đã duyệt</b>; nếu không duyệt, người sắp lịch bắt buộc nhập rõ <b>lý do</b>.
+    </div>
+    <div class="grid-form">
+      <label>Nhân viên
+        <select id="selEmp"></select>
+      </label>
+      <label>Từ ngày
+        <input type="date" id="inpFrom">
+      </label>
+      <label>Đến ngày
+        <input type="date" id="inpTo">
+      </label>
+      <label>Buổi nghỉ
+        <select id="selSession">
+          <option value="Cả ngày">Cả ngày</option>
+          <option value="Buổi sáng">Buổi sáng</option>
+          <option value="Buổi chiều">Buổi chiều</option>
+          <option value="Trực (xin đổi)">Trực (xin đổi)</option>
+        </select>
+      </label>
+      <label>Ghi chú / Lý do xin nghỉ
+        <input type="text" id="inpReason" placeholder="VD: Việc gia đình, đi công tác...">
+      </label>
+      <button class="primary" onclick="submitLeave()">+ Gửi xin nghỉ</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+      <h3 style="margin:0;">2. Danh sách xin nghỉ (thứ tự từ trên xuống)</h3>
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        <select id="filterStatus" onchange="renderTable()">
+          <option value="all">Tất cả trạng thái</option>
+          <option value="pending">Chờ duyệt</option>
+          <option value="approved">Đã duyệt</option>
+          <option value="rejected">Không duyệt</option>
+        </select>
+      </div>
+    </div>
+    <div style="overflow-x:auto;">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:48px;">STT</th>
+            <th>Thời gian gửi</th>
+            <th>Nhân viên</th>
+            <th>Ngày nghỉ</th>
+            <th>Buổi</th>
+            <th>Lý do xin</th>
+            <th>Trạng thái</th>
+            <th>Lý do không duyệt (nếu có)</th>
+            <th id="thAction" class="hidden" style="width:190px;">Người sắp lịch duyệt</th>
+          </tr>
+        </thead>
+        <tbody id="tbodyLeaves"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL TU CHOI -->
+<div id="rejectModal" class="modal-bg hidden" onclick="if(event.target===this) closeRejectModal()">
+  <div class="modal">
+    <h3 style="margin:0 0 6px; color:var(--no);">Nhập lý do không duyệt</h3>
+    <div id="rejectInfo" style="font-size:12.5px; color:var(--muted); margin-bottom:8px;"></div>
+    <textarea id="rejectReasonInput" rows="3" style="width:100%;" placeholder="VD: Thiếu nhân lực vị trí Sinh Hóa, đã có người xin trước..."></textarea>
+    <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:12px;">
+      <button onclick="closeRejectModal()">Hủy</button>
+      <button class="no" onclick="confirmReject()">Xác nhận không duyệt</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+
+<script>
+const FALLBACK_EMPLOYEES = ["Nguyễn Dương Hiển", "Huỳnh Quang Minh", "Ông Trương Hoàng Mai", "Võ Thị Diễm My", "Lê Thị Cẩm Nhiên", "Nguyễn Thị Oanh", "Nguyễn Thị Kim Lang", "Huỳnh Thị Nhã Trúc", "Lê Hồ Ánh Huệ", "Lê Thúy An", "Nguyễn Trần Ngọc Thảo", "Nguyễn Thụy Tố Chinh", "Nguyễn Thị Hoàng Liên", "Lê Thị Kim Thoa", "Hà Minh Huấn", "Lê Thị Bé Ngoan", "Nguyễn Kim Nguyên", "Trần Thị Mai Hương", "Nguyễn Minh Trang", "Võ Ngọc Hân", "Võ Thị Yến", "Nguyễn Thúy Hằng", "Lâm Nguyễn Phúc Vinh", "Lê Minh Vương", "Dương Thị Hồng Phúc", "Tống Mỹ Ngọc", "Nguyễn Đặng Quỳnh San", "Lê Ngọc Diệp", "Bùi Hữu Nghĩa", "Trần Thị Tường Vi", "Trần Hồng Nhiên", "Hoàng Đăng Quang", "Nguyễn Bích Mơ", "Nguyễn Thị Kim Thoa", "Trương Xuân Anh", "Lê Võ Thúy Đang", "Nguyễn Thị Diễm Trinh", "Nguyễn Huỳnh Giao", "Quách Ngọc Phúc", "Trần Nguyễn Phước Thiện", "Nguyễn Hồng Chăm", "Phùng Bảo Ngọc", "Phan Trần Tuyết Nhi", "Trịnh Thị Tú Anh", "Nguyễn Thiện Chí"];
+let employees = [...FALLBACK_EMPLOYEES];
+let requests = [];
+let isAdmin = false;
+let adminPassword = "";
+let rejectTargetId = null;
+
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.remove('hidden');
+  clearTimeout(window._t);
+  window._t = setTimeout(() => el.classList.add('hidden'), 2600);
+}
+
+function fmtTime(iso) {
+  if (!iso) return "";
+  const d = new Date(iso);
+  return d.toLocaleString('vi-VN', { hour12: false });
+}
+
+function fmtDate(s) {
+  if (!s) return "";
+  const [y, m, d] = s.split('-');
+  return d && m && y ? `${d}/${m}/${y}` : s;
+}
+
+function populateEmployees() {
+  const sel = document.getElementById('selEmp');
+  const prev = sel.value;
+  sel.innerHTML = employees.map(e => `<option value="${e.replace(/"/g,'&quot;')}">${e}</option>`).join('');
+  if (prev && employees.includes(prev)) sel.value = prev;
+}
+
+async function loadAll() {
+  try {
+    const [r1, r2] = await Promise.all([
+      fetch('/api/schedule'),
+      fetch('/api/leaves')
+    ]);
+    const j1 = await r1.json();
+    if (j1.ok && j1.state && Array.isArray(j1.state.employees) && j1.state.employees.length) {
+      employees = j1.state.employees;
+      populateEmployees();
+    }
+    const j2 = await r2.json();
+    if (j2.ok && j2.data && Array.isArray(j2.data.requests)) {
+      requests = j2.data.requests;
+    }
+    renderTable();
+  } catch (e) {
+    toast('Không tải được dữ liệu máy chủ: ' + e.message);
+  }
+}
+
+async function submitLeave() {
+  const employee = document.getElementById('selEmp').value;
+  const dateFrom = document.getElementById('inpFrom').value;
+  const dateTo = document.getElementById('inpTo').value || dateFrom;
+  const session = document.getElementById('selSession').value;
+  const reason = document.getElementById('inpReason').value.trim();
+  if (!employee || !dateFrom) {
+    alert('Vui lòng chọn nhân viên và ngày xin nghỉ!');
+    return;
+  }
+  try {
+    const r = await fetch('/api/leaves', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'create', employee, dateFrom, dateTo, session, reason })
+    });
+    const j = await r.json();
+    if (j.ok) {
+      document.getElementById('inpReason').value = '';
+      requests = (j.data && j.data.requests) || requests;
+      renderTable();
+      toast('Đã gửi yêu cầu xin nghỉ cho ' + employee);
+    } else {
+      alert(j.message || 'Không gửi được');
+    }
+  } catch (e) {
+    alert('Lỗi kết nối: ' + e.message);
+  }
+}
+
+function toggleAdminMode() {
+  if (isAdmin) {
+    isAdmin = false;
+    adminPassword = "";
+    document.getElementById('btnAdminToggle').textContent = 'Chế độ người sắp lịch';
+    document.getElementById('thAction').classList.add('hidden');
+    renderTable();
+    toast('Đã thoát chế độ người sắp lịch');
+    return;
+  }
+  const p = prompt('Nhập mật khẩu người sắp lịch (mặc định: 123456):');
+  if (p === null) return;
+  isAdmin = true;
+  adminPassword = p;
+  document.getElementById('btnAdminToggle').textContent = 'Thoát người sắp lịch';
+  document.getElementById('thAction').classList.remove('hidden');
+  renderTable();
+  toast('Đã bật chế độ duyệt cho người sắp lịch');
+}
+
+async function approveReq(id) {
+  const r = await fetch('/api/leaves', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action: 'decide', id, status: 'approved', password: adminPassword })
+  });
+  const j = await r.json();
+  if (j.ok) {
+    requests = (j.data && j.data.requests) || requests;
+    renderTable();
+    toast('Đã duyệt nghỉ');
+  } else {
+    alert(j.message || 'Lỗi duyệt');
+  }
+}
+
+function openRejectModal(id, emp) {
+  rejectTargetId = id;
+  document.getElementById('rejectInfo').textContent = 'Nhân viên: ' + emp;
+  document.getElementById('rejectReasonInput').value = '';
+  document.getElementById('rejectModal').classList.remove('hidden');
+  setTimeout(() => document.getElementById('rejectReasonInput').focus(), 50);
+}
+function closeRejectModal() {
+  document.getElementById('rejectModal').classList.add('hidden');
+  rejectTargetId = null;
+}
+async function confirmReject() {
+  const reason = document.getElementById('rejectReasonInput').value.trim();
+  if (!reason) {
+    alert('Bắt buộc nhập lý do khi không duyệt!');
+    return;
+  }
+  const r = await fetch('/api/leaves', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action: 'decide', id: rejectTargetId, status: 'rejected', rejectReason: reason, password: adminPassword })
+  });
+  const j = await r.json();
+  if (j.ok) {
+    requests = (j.data && j.data.requests) || requests;
+    closeRejectModal();
+    renderTable();
+    toast('Đã cập nhật trạng thái Không duyệt');
+  } else {
+    alert(j.message || 'Lỗi cập nhật');
+  }
+}
+
+function renderTable() {
+  const filter = document.getElementById('filterStatus').value;
+  const rows = requests.filter(r => filter === 'all' || r.status === filter);
+  const tbody = document.getElementById('tbodyLeaves');
+  if (!rows.length) {
+    tbody.innerHTML = `<tr><td colspan="${isAdmin ? 9 : 8}" style="text-align:center;color:#94a3b8;padding:18px;">Chưa có yêu cầu xin nghỉ nào</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = rows.map((r, i) => {
+    const stLabel = r.status === 'approved' ? 'Đã duyệt' : (r.status === 'rejected' ? 'Không duyệt' : 'Chờ duyệt');
+    const dateText = r.dateTo && r.dateTo !== r.dateFrom
+      ? `${fmtDate(r.dateFrom)} → ${fmtDate(r.dateTo)}`
+      : fmtDate(r.dateFrom);
+    return `<tr>
+      <td><b>${i + 1}</b></td>
+      <td style="font-size:12px;color:#475569;">${fmtTime(r.createdAt)}</td>
+      <td><b>${r.employee}</b></td>
+      <td>${dateText}</td>
+      <td>${r.session || 'Cả ngày'}</td>
+      <td>${r.reason || '—'}</td>
+      <td><span class="badge ${r.status}">${stLabel}</span></td>
+      <td style="color:#b91c1c;">${r.status === 'rejected' ? (r.rejectReason || '') : '—'}</td>
+      ${isAdmin ? `<td>
+        <div style="display:flex;gap:5px;flex-wrap:wrap;">
+          <button class="sm ok" onclick="approveReq('${r.id}')">Duyệt</button>
+          <button class="sm no" onclick="openRejectModal('${r.id}','${(r.employee||'').replace(/'/g,"\\'")}')">Không duyệt</button>
+        </div>
+      </td>` : ''}
+    </tr>`;
+  }).join('');
+}
+
+(function init() {
+  const today = new Date().toISOString().slice(0, 10);
+  document.getElementById('inpFrom').value = today;
+  document.getElementById('inpTo').value = today;
+  populateEmployees();
+  loadAll();
+})();
+</script>
+</body>
+</html>
