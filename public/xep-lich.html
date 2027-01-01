@@ -683,6 +683,13 @@ body.guest-mode #view-schedule {
 #scheduleTable tr.v223-nb-chinh td.pos-name { background: #eff6ff; }
 #scheduleTable tr.v223-nb-phu td.pos-name { background: #fefce8; }
 </style>
+
+<style id="v224SecurityAndLayoutStyle">
+/* Hide any plaintext password hints or credential notes */
+.login-hint, .acc-pass-plain, [data-secret="1"] {
+  display: none !important;
+}
+</style>
 </head>
 <body>
 <div id="portalSwitchBar" style="background:#0f172a;color:#fff;padding:7px 16px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:12.5px;">
@@ -3945,13 +3952,12 @@ initHeader();
     const qC = qAll.NB_CHINH || { morning: 2, afternoon: 2 };
     const qP = qAll.NB_PHU || { morning: 2, afternoon: 0 };
 
-    // Expand PHÒNG KHÁM dept-side rowspan by +1
+    // Always set PHÒNG KHÁM dept-side rowspan cleanly to 5 (NB_CHÍNH, NB_PHỤ, BẤM ĐƯỜNG, IN KQ, TRẢ KQ)
     const pkDeptTd = Array.from(tbody.querySelectorAll('td.dept-side')).find(td =>
       (td.textContent || '').toUpperCase().includes('PHÒNG KHÁM')
     );
     if (pkDeptTd) {
-      const curSpan = parseInt(pkDeptTd.getAttribute('rowspan') || '1', 10);
-      pkDeptTd.rowSpan = curSpan + 1;
+      pkDeptTd.rowSpan = 5;
     }
 
     // Format original row as NHẬN BỆNH CHÍNH
@@ -4060,6 +4066,75 @@ initHeader();
   document.addEventListener('DOMContentLoaded', () => setTimeout(splitPhongNhanBenhIntoTwoRows, 300));
   setTimeout(splitPhongNhanBenhIntoTwoRows, 800);
   setInterval(splitPhongNhanBenhIntoTwoRows, 1800);
+})();
+</script>
+
+<script id="v224FixScript">
+(function initV224Fix() {
+  function fixPhongKhamRowspan() {
+    const tbl = document.getElementById('scheduleTable');
+    if (!tbl) return;
+    const tbody = tbl.querySelector('tbody');
+    if (!tbody) return;
+
+    const pkDeptTd = Array.from(tbody.querySelectorAll('td.dept-side')).find(td =>
+      (td.textContent || '').toUpperCase().includes('PHÒNG KHÁM')
+    );
+    if (!pkDeptTd) return;
+
+    const startTr = pkDeptTd.parentElement;
+    let count = 1;
+    let cur = startTr.nextElementSibling;
+    while (cur && !cur.querySelector('td.dept-side') && !cur.classList.contains('nghi-row')) {
+      count++;
+      cur = cur.nextElementSibling;
+    }
+    if (pkDeptTd.rowSpan !== count) {
+      pkDeptTd.rowSpan = count;
+    }
+  }
+
+  function hideCredentials() {
+    // 1. Mask password column in #accManageTable (Tài khoản tab)
+    const accTbl = document.getElementById('accManageTable');
+    if (accTbl) {
+      const headers = Array.from(accTbl.querySelectorAll('thead th')).map(th => (th.textContent || '').toUpperCase().trim());
+      const passIdx = headers.findIndex(h => h.includes('MẬT KHẨU') || h.includes('PASS'));
+      if (passIdx >= 0) {
+        accTbl.querySelectorAll('tbody tr').forEach(tr => {
+          const td = tr.children[passIdx];
+          if (td && td.textContent.trim() !== '••••••') {
+            td.textContent = '••••••';
+          }
+        });
+      }
+      // Also mask any password input fields if rendered in table
+      accTbl.querySelectorAll('input[type="text"].pass-inp, input[data-pass]').forEach(inp => {
+        inp.type = 'password';
+      });
+    }
+
+    // 2. Remove any plaintext account/password hint text on login modal or page
+    document.querySelectorAll('#loginModal p, #loginModal div, #loginModal small, .auth-note').forEach(el => {
+      if (el.querySelector('input, button, select')) return;
+      const t = (el.textContent || '').toLowerCase();
+      if ((t.includes('mật khẩu') || t.includes('password') || t.includes('admin /') || t.includes('tk:')) && t.length < 180) {
+        if (t.includes('mặc định') || t.includes('admin123') || t.includes('123456') || t.includes('gợi ý')) {
+          el.style.display = 'none';
+        }
+      }
+    });
+  }
+
+  // Run both fixes cleanly on load and after renders
+  function runAll() {
+    fixPhongKhamRowspan();
+    hideCredentials();
+  }
+
+  document.addEventListener('DOMContentLoaded', () => setTimeout(runAll, 200));
+  setTimeout(runAll, 600);
+  setInterval(runAll, 1000);
 })();
 </script>
 
