@@ -1,0 +1,15 @@
+{
+  "regions": [
+    "sin1"
+  ],
+  "rewrites": [
+    {
+      "source": "/xin-nghi",
+      "destination": "/xin-nghi.html"
+    },
+    {
+      "source": "/healthz",
+      "destination": "/api/healthz"
+    }
+  ]
+}
