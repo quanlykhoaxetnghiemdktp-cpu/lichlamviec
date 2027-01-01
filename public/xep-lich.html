@@ -547,6 +547,80 @@ body.guest-mode #view-balances .edit-only {
 }
 </style>
 
+
+<style id="nbSplitRuleStyle">
+.nb-split-banner {
+  background: #eef2ff;
+  border: 1px solid #c7d2fe;
+  color: #1e3a8a;
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+</style>
+
+
+<style id="scheduleLeaveSectionStyle">
+#schedLeaveSection {
+  margin-top: 14px;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  padding: 12px 14px;
+  overflow-x: auto;
+}
+#schedLeaveSection h4 {
+  margin: 0 0 8px 0;
+  color: #5b21b6;
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+#schedLeaveTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: "Times New Roman", Times, serif;
+  font-size: 13px;
+}
+#schedLeaveTable th, #schedLeaveTable td {
+  border: 1px solid #334155;
+  padding: 5px 6px;
+  vertical-align: top;
+}
+#schedLeaveTable th {
+  background: #ede9fe;
+  color: #4c1d95;
+  text-align: center;
+}
+#schedLeaveTable td.grp-col {
+  font-weight: 700;
+  background: #f5f3ff;
+  color: #4c1d95;
+  min-width: 180px;
+}
+.lv-chip {
+  display: inline-block;
+  padding: 2px 6px;
+  margin: 2px;
+  border-radius: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  border: 1px solid #cbd5e1;
+}
+.lv-chip.approved { background: #dcfce7; color: #166534; border-color: #86efac; }
+.lv-chip.pending { background: #fef3c7; color: #92400e; border-color: #fcd34d; }
+.lv-chip.rejected { background: #fee2e2; color: #991b1b; border-color: #fca5a5; text-decoration: line-through; }
+/* Ensure guest mode STILL sees this read-only leave section on the 4-week schedule */
+body.guest-mode #schedLeaveSection {
+  display: block !important;
+}
+</style>
+
 </head>
 <body>
 <div id="portalSwitchBar" style="background:#0f172a;color:#fff;padding:7px 16px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:12.5px;">
@@ -2323,6 +2397,317 @@ initHeader();
   document.addEventListener('DOMContentLoaded', runAllGuards);
   setTimeout(runAllGuards, 150);
   setInterval(runAllGuards, 1000);
+})();
+</script>
+
+
+<div id="adminPassModal" style="position:fixed;inset:0;background:rgba(15,23,42,.5);display:none;align-items:center;justify-content:center;z-index:9999;">
+  <div style="background:#fff;border-radius:12px;width:min(400px,92vw);padding:20px;box-shadow:0 20px 40px rgba(0,0,0,.25);font-family:'Segoe UI',system-ui,sans-serif;">
+    <h3 style="margin:0 0 12px;color:#0f766e;">Đổi mật khẩu tài khoản</h3>
+    <div style="margin-bottom:8px;">
+      <label style="font-size:12.5px;font-weight:600;display:block;margin-bottom:4px;">Tài khoản</label>
+      <select id="cpUserSel" style="width:100%;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:14px;">
+        <option value="admin">admin</option>
+      </select>
+    </div>
+    <div style="margin-bottom:8px;">
+      <label style="font-size:12.5px;font-weight:600;display:block;margin-bottom:4px;">Mật khẩu hiện tại</label>
+      <input id="cpOldInp" type="password" placeholder="Nhập mật khẩu hiện tại" style="width:100%;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:14px;">
+    </div>
+    <div style="margin-bottom:8px;">
+      <label style="font-size:12.5px;font-weight:600;display:block;margin-bottom:4px;">Mật khẩu mới</label>
+      <input id="cpNewInp" type="password" placeholder="Nhập mật khẩu mới" style="width:100%;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:14px;">
+    </div>
+    <div style="margin-bottom:12px;">
+      <label style="font-size:12.5px;font-weight:600;display:block;margin-bottom:4px;">Nhập lại mật khẩu mới</label>
+      <input id="cpConfirmInp" type="password" placeholder="Xác nhận mật khẩu mới" style="width:100%;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:14px;">
+    </div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;">
+      <button type="button" onclick="document.getElementById('adminPassModal').style.display='none'" style="padding:8px 14px;border-radius:8px;border:1px solid #cbd5e1;background:#f8fafc;cursor:pointer;font-weight:600;">Hủy</button>
+      <button type="button" onclick="submitAdminChangePass()" style="padding:8px 14px;border-radius:8px;border:none;background:#0f766e;color:#fff;cursor:pointer;font-weight:700;">Lưu mật khẩu</button>
+    </div>
+  </div>
+</div>
+
+<script id="adminChangePassScript">
+(function initAdminChangePass() {
+  function injectBtn() {
+    const bar = document.getElementById('portalSwitchBar') || document.querySelector('.topbar');
+    if (!bar || document.getElementById('btnOpenChangePass')) return;
+    const b = document.createElement('button');
+    b.id = 'btnOpenChangePass';
+    b.className = 'edit-only';
+    b.textContent = 'Đổi mật khẩu';
+    b.style.cssText = 'background:#d97706;color:#fff;border:none;border-radius:6px;padding:4px 10px;font-weight:700;cursor:pointer;font-size:12.5px;';
+    b.onclick = openAdminChangePass;
+    bar.appendChild(b);
+  }
+
+  window.openAdminChangePass = async function() {
+    const sel = document.getElementById('cpUserSel');
+    if (sel) {
+      const list = (typeof cloudAccounts === 'object' && cloudAccounts) ? Object.keys(cloudAccounts) : ['admin'];
+      sel.innerHTML = list.map(u => `<option value="${u}">${u}</option>`).join('');
+      sel.value = 'admin';
+    }
+    document.getElementById('cpOldInp').value = '';
+    document.getElementById('cpNewInp').value = '';
+    document.getElementById('cpConfirmInp').value = '';
+    document.getElementById('adminPassModal').style.display = 'flex';
+  };
+
+  window.submitAdminChangePass = async function() {
+    const targetUser = (document.getElementById('cpUserSel').value || 'admin').trim();
+    const oldPass = document.getElementById('cpOldInp').value || '';
+    const newPass = (document.getElementById('cpNewInp').value || '').trim();
+    const confirmPass = (document.getElementById('cpConfirmInp').value || '').trim();
+    if (!oldPass) { alert('Vui lòng nhập mật khẩu hiện tại!'); return; }
+    if (!newPass) { alert('Vui lòng nhập mật khẩu mới!'); return; }
+    if (newPass !== confirmPass) { alert('Mật khẩu mới nhập lại không khớp!'); return; }
+    try {
+      const rGet = await fetch('/api/leaves');
+      const jGet = await rGet.json();
+      const accounts = (jGet && jGet.data && jGet.data.accounts) ? jGet.data.accounts : { admin: { pass: oldPass, isAdmin: true, perms: { edit_schedule:true, manage_balances:true, approve_leave:true, delete_leave:true, manage_accounts:true } } };
+      if (!accounts[targetUser]) { alert('Không tìm thấy tài khoản!'); return; }
+      const next = Object.assign({}, accounts);
+      next[targetUser] = Object.assign({}, next[targetUser], { pass: newPass });
+      const rSave = await fetch('/api/leaves', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'save_accounts', user: 'admin', password: oldPass, accounts: next })
+      });
+      const jSave = await rSave.json();
+      if (!jSave.ok) { alert(jSave.message || 'Mật khẩu hiện tại không đúng hoặc không đủ quyền!'); return; }
+      if (typeof cloudAccounts === 'object') cloudAccounts = jSave.data.accounts || next;
+      document.getElementById('adminPassModal').style.display = 'none';
+      alert('Đã đổi mật khẩu tài khoản "' + targetUser + '" thành công!');
+    } catch (e) {
+      alert('Lỗi kết nối máy chủ: ' + e.message);
+    }
+  };
+
+  document.addEventListener('DOMContentLoaded', injectBtn);
+  setTimeout(injectBtn, 200);
+})();
+</script>
+
+
+<script id="nbSplitRuleScript">
+(function enhanceNhanBenhSplit() {
+  function applySplitLabels() {
+    const table = document.querySelector('#view-schedule table');
+    if (!table) return;
+    const viewSched = document.getElementById('view-schedule');
+    if (viewSched && !viewSched.querySelector('.nb-split-banner')) {
+      const banner = document.createElement('div');
+      banner.className = 'nb-split-banner';
+      banner.textContent = 'PHÒNG NHẬN BỆNH: Chia 2 nhóm — CHÍNH (2 người, làm nguyên ngày) | PHỤ (2 người, làm buổi sáng, chiều chuyển qua vị trí khác).';
+      table.parentNode.insertBefore(banner, table);
+    }
+    table.querySelectorAll('td, th').forEach(cell => {
+      const txt = (cell.textContent || '').trim();
+      if (/^nhận bệnh$/i.test(txt) && !cell.dataset.nbExpanded) {
+        cell.dataset.nbExpanded = '1';
+        cell.innerHTML = '<div><b>NHẬN BỆNH — CHÍNH</b> <span style="font-size:11px;color:#3730a3;">(2 NV • nguyên ngày)</span></div>' +
+          '<div style="margin-top:3px;border-top:1px dashed #c7d2fe;padding-top:3px;"><b>NHẬN BỆNH — PHỤ</b> <span style="font-size:11px;color:#4338ca;">(2 NV • sáng NB, chiều vị trí khác)</span></div>';
+      }
+    });
+  }
+
+  // Enforce 2-person cap warning on NHẬN BỆNH — CHÍNH / PHỤ in modal if present
+  const origSave = window.saveCellModal;
+  if (typeof origSave === 'function') {
+    window.saveCellModal = function() {
+      const title = (document.getElementById('cellModalTitle')?.textContent || '').toUpperCase();
+      const checked = document.querySelectorAll('#cellModalList input:checked');
+      if ((title.includes('NHẬN BỆNH — CHÍNH') || title.includes('NHẬN BỆNH — PHỤ')) && checked.length > 2) {
+        alert('Mỗi nhóm NHẬN BỆNH (CHÍNH / PHỤ) tối đa 2 nhân viên!');
+        return;
+      }
+      return origSave.apply(this, arguments);
+    };
+  }
+
+  document.addEventListener('DOMContentLoaded', applySplitLabels);
+  setTimeout(applySplitLabels, 200);
+  setInterval(applySplitLabels, 1500);
+})();
+</script>
+
+
+<script id="scheduleLeaveSectionScript">
+(function initScheduleLeaveSection() {
+  const LEAVE_GROUPS = [
+    { key: "Nghỉ phép sáng chiều", label: "Nghỉ phép sáng chiều", mode: "leave" },
+    { key: "Nghỉ phép chiều", label: "Nghỉ phép chiều", mode: "leave" },
+    { key: "Nghỉ sáng phép chiều bù", label: "Nghỉ sáng phép chiều bù", mode: "leave" },
+    { key: "Nghỉ chiều bù", label: "Nghỉ chiều bù", mode: "leave" },
+    { key: "NGHI_DAI_HAN", label: "Nghỉ dài hạn (mặc định theo nhóm)", mode: "group" },
+    { key: "DI_HOC", label: "Đi học (người xếp lịch xếp)", mode: "sched" },
+    { key: "CONG_TAC", label: "Công tác (người xếp lịch xếp)", mode: "sched" }
+  ];
+  let _cachedLeaves = [];
+
+  function isoOf(d) {
+    return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  }
+
+  function hasValidSession() {
+    try {
+      const raw = sessionStorage.getItem('BM_XN_006_04_AUTH_SESSION');
+      if (!raw) return false;
+      const s = JSON.parse(raw);
+      return !!(s && s.user && (!s.expireAt || s.expireAt > Date.now()));
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function getActiveWeekInfo() {
+    const y = +(document.getElementById('inpYear')?.value || (window.appState && window.appState.year) || 2027);
+    const m = +(document.getElementById('selMonth')?.value || (window.appState && window.appState.month) || 1);
+    const w = +(window.currentWeek || (window.appState && window.appState.week) || 1);
+    if (typeof window.getWeekDates === 'function') {
+      return { y, m, w, dates: window.getWeekDates(y, m, w) };
+    }
+    const first = new Date(y, m - 1, 1);
+    const dow = first.getDay();
+    const mon1 = new Date(y, m - 1, 1 + (dow === 0 ? -6 : 1 - dow));
+    const start = new Date(mon1);
+    start.setDate(mon1.getDate() + (w - 1) * 7);
+    const dates = Array.from({ length: 7 }, (_, i) => {
+      const d = new Date(start);
+      d.setDate(start.getDate() + i);
+      return d;
+    });
+    return { y, m, w, dates };
+  }
+
+  function getLongLeaveFromGroup() {
+    const out = [];
+    const st = window.appState;
+    if (!st) return out;
+    // Scan appState.groups for "Nghỉ dài hạn"
+    if (st.groups && typeof st.groups === 'object') {
+      if (Array.isArray(st.groups)) {
+        st.groups.forEach(g => {
+          const name = String((g && (g.name || g.title || g.id)) || '').toLowerCase();
+          if (name.includes('dài hạn') || name.includes('dai han')) {
+            const members = g.members || g.employees || g.list || [];
+            if (Array.isArray(members)) members.forEach(m => { if (m && !out.includes(m)) out.push(m); });
+          }
+        });
+      } else {
+        Object.entries(st.groups).forEach(([k, v]) => {
+          if (String(k).toLowerCase().includes('dài hạn') || String(k).toLowerCase().includes('dai han')) {
+            if (Array.isArray(v)) v.forEach(m => { if (m && !out.includes(m)) out.push(m); });
+          }
+        });
+      }
+    }
+    return out;
+  }
+
+  function ensureSection() {
+    const viewSched = document.getElementById('view-schedule');
+    if (!viewSched) return null;
+    let sec = document.getElementById('schedLeaveSection');
+    if (!sec) {
+      sec = document.createElement('div');
+      sec.id = 'schedLeaveSection';
+      sec.innerHTML = '<h4><span>NGHỈ (Phép / Bù • Nghỉ dài hạn • Đi học • Công tác)</span><span style="font-size:11.5px;font-weight:normal;color:#475569;">Xanh: Đã duyệt • Vàng: Chờ duyệt • Xám: Mặc định theo nhóm • Xanh dương: Đi học/Công tác</span></h4><div id="schedLeaveTableWrap"></div>';
+      viewSched.appendChild(sec);
+    }
+    return sec;
+  }
+
+  window.editSchedLeaveRow = function(rowKey, weekKey, dayIdx, label) {
+    if (!hasValidSession()) {
+      alert('Bạn phải đăng nhập tài khoản xếp lịch mới được xếp Đi học / Công tác!');
+      return;
+    }
+    if (!window.appState) return;
+    if (!window.appState.grid) window.appState.grid = {};
+    if (!window.appState.grid[weekKey]) window.appState.grid[weekKey] = {};
+    const cellKey = rowKey + '_' + dayIdx;
+    const cur = Array.isArray(window.appState.grid[weekKey][cellKey]) ? window.appState.grid[weekKey][cellKey] : [];
+    const nextStr = prompt(`${label} — Ngày thứ ${dayIdx + 2}
+Nhập tên nhân viên (cách nhau bằng dấu phẩy):`, cur.join(', '));
+    if (nextStr === null) return;
+    window.appState.grid[weekKey][cellKey] = nextStr.split(',').map(s => s.trim()).filter(Boolean);
+    if (typeof window.saveState === 'function') window.saveState();
+    else if (typeof window.persistState === 'function') window.persistState();
+    renderSection();
+  };
+
+  function renderSection() {
+    const sec = ensureSection();
+    if (!sec) return;
+    const wrap = document.getElementById('schedLeaveTableWrap');
+    if (!wrap) return;
+    const { y, m, w, dates } = getActiveWeekInfo();
+    const wk = `${y}-${String(m).padStart(2,'0')}-W${w}`;
+    const days = ["Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7", "Chủ nhật"];
+    const longLeaveList = getLongLeaveFromGroup();
+    const loggedIn = hasValidSession();
+
+    let html = '<table id="schedLeaveTable"><thead><tr><th>LOẠI NGHỈ</th>' +
+      dates.map((d, i) => `<th>${days[i]}<br><span style="font-weight:normal;font-size:11px;">${d.getDate()}/${d.getMonth()+1}</span></th>`).join('') +
+      '</tr></thead><tbody>';
+
+    LEAVE_GROUPS.forEach(row => {
+      html += `<tr><td class="grp-col">${row.label}</td>`;
+      dates.forEach((d, di) => {
+        if (row.mode === 'leave') {
+          const ds = isoOf(d);
+          const list = _cachedLeaves.filter(lv => (lv.leaveDate === ds || lv.date === ds) && (lv.leaveType === row.key || lv.type === row.key));
+          const chips = list.length ? list.map(lv => {
+            const st = lv.status || 'pending';
+            const tag = st === 'approved' ? 'Đã duyệt' : (st === 'rejected' ? 'Không duyệt' : 'Chờ duyệt');
+            return `<span class="lv-chip ${st}" title="${tag}">${lv.employee}</span>`;
+          }).join('') : '';
+          html += `<td>${chips}</td>`;
+        } else if (row.mode === 'group') {
+          const chips = longLeaveList.length ? longLeaveList.map(emp =>
+            `<span class="lv-chip" style="background:#e2e8f0;color:#1e293b;border-color:#94a3b8;" title="Mặc định từ nhóm Nghỉ dài hạn">${emp}</span>`
+          ).join('') : '';
+          html += `<td>${chips}</td>`;
+        } else {
+          const cellKey = row.key + '_' + di;
+          const list = (window.appState && window.appState.grid && window.appState.grid[wk] && Array.isArray(window.appState.grid[wk][cellKey]))
+            ? window.appState.grid[wk][cellKey]
+            : [];
+          const chips = list.length ? list.map(emp =>
+            `<span class="lv-chip" style="background:#dbeafe;color:#1e40af;border-color:#93c5fd;">${emp}</span>`
+          ).join('') : '';
+          const clickAttr = loggedIn
+            ? `style="cursor:pointer;" onclick="editSchedLeaveRow('${row.key}','${wk}',${di},'${row.label}')"`
+            : '';
+          const hint = loggedIn ? `<div style="font-size:10px;color:#2563eb;margin-top:2px;">+ Xếp</div>` : '';
+          html += `<td ${clickAttr}>${chips}${hint}</td>`;
+        }
+      });
+      html += '</tr>';
+    });
+
+    wrap.innerHTML = html + '</tbody></table>';
+  }
+
+  async function refreshLeaves() {
+    try {
+      const r = await fetch('/api/leaves');
+      const j = await r.json();
+      if (j && j.ok && j.data && Array.isArray(j.data.requests)) {
+        _cachedLeaves = j.data.requests;
+      }
+    } catch (e) {}
+    renderSection();
+  }
+
+  document.addEventListener('DOMContentLoaded', () => { refreshLeaves(); });
+  setTimeout(refreshLeaves, 300);
+  setInterval(renderSection, 1500);
+  setInterval(refreshLeaves, 30000);
 })();
 </script>
 
