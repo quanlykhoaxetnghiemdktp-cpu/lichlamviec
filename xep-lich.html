@@ -626,6 +626,22 @@ html, body {
 .nb-split-banner { display: none !important; }
 </style>
 
+
+<style id="v214CleanupStyle">
+#accJsonBackupBar { display: none !important; }
+body.guest-mode .week-pills,
+body.guest-mode #weekPills,
+body.guest-mode .v214-4w-strip {
+  display: flex !important;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+body.guest-mode #view-schedule {
+  display: block !important;
+}
+</style>
+
 </head>
 <body>
 <div id="portalSwitchBar" style="background:#0f172a;color:#fff;padding:7px 16px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:12.5px;">
@@ -2725,20 +2741,11 @@ initHeader();
 </script>
 
 
-<div id="accJsonBackupBar" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px;padding:8px 10px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;">
-  <strong style="font-size:12.5px;color:#0f172a;">Sao lưu / Khôi phục Tài khoản (JSON):</strong>
-  <button type="button" class="sm primary" onclick="exportAccountsJson()">Xuất JSON tài khoản</button>
-  <label class="sm" style="background:#fff;border:1px solid #cbd5e1;border-radius:6px;padding:4px 9px;cursor:pointer;font-weight:600;">
-    Nhập JSON tài khoản
-    <input type="file" id="accJsonFileInput" accept="application/json,.json" style="display:none;" onchange="importAccountsJson(this)">
-  </label>
-</div>
-
 <script id="accountsJsonBackupScript">
 (function initAccountsJsonBackup() {
   function injectBar() {
     const viewAcc = document.getElementById('view-accounts');
-    if (!viewAcc || document.getElementById('accJsonBackupBar')) return;
+    return;
     const tbl = document.getElementById('accManageTable');
     if (tbl && tbl.parentNode) {
       const wrap = document.createElement('div');
@@ -3047,6 +3054,43 @@ initHeader();
   setInterval(highlightNegativeBalances, 2000);
   // Tự động đồng bộ chung 1 tiếng / lần (3,600,000 ms)
   setInterval(() => window.syncAndDownloadUnifiedJson(true), 3600000);
+})();
+</script>
+
+
+<script id="v214Guest4WeeksScript">
+(function initGuest4Weeks() {
+  function ensureGuest4WeekBar() {
+    const isGuest = document.body.classList.contains('guest-mode');
+    const viewSched = document.getElementById('view-schedule');
+    if (!viewSched) return;
+    let strip = document.getElementById('v214Guest4WeekBar');
+    if (!isGuest) {
+      if (strip) strip.style.display = 'none';
+      return;
+    }
+    if (!strip) {
+      strip = document.createElement('div');
+      strip.id = 'v214Guest4WeekBar';
+      strip.className = 'v214-4w-strip';
+      viewSched.insertBefore(strip, viewSched.firstChild);
+    }
+    strip.style.display = 'flex';
+    const curW = (window.appState && window.appState.currentWeek) || 1;
+    const labels = [
+      { w: 1, t: 'Tuần 1 (04/01 - 10/01)' },
+      { w: 2, t: 'Tuần 2 (11/01 - 17/01)' },
+      { w: 3, t: 'Tuần 3 (18/01 - 24/01)' },
+      { w: 4, t: 'Tuần 4 (25/01 - 31/01)' }
+    ];
+    strip.innerHTML = labels.map(item => {
+      const active = curW === item.w;
+      return `<button type="button" onclick="if(window.appState){window.appState.currentWeek=${item.w};if(typeof renderSchedule==='function')renderSchedule();}" style="padding:6px 12px;border-radius:8px;border:1px solid ${active?'#0f766e':'#cbd5e1'};background:${active?'#0f766e':'#fff'};color:${active?'#fff':'#0f172a'};font-weight:700;cursor:pointer;">${item.t}</button>`;
+    }).join('');
+  }
+  document.addEventListener('DOMContentLoaded', ensureGuest4WeekBar);
+  setTimeout(ensureGuest4WeekBar, 300);
+  setInterval(ensureGuest4WeekBar, 1500);
 })();
 </script>
 
