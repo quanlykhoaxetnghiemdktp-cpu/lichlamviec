@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>XIN NGHỈ & NGÀY PHÉP / BÙ — Khoa Xét Nghiệm</title>
+<style>
+:root {
+  --bg: #f1f5f9;
+  --surface: #ffffff;
+  --border: #cbd5e1;
+  --text: #0f172a;
+  --muted: #64748b;
+  --primary: #7c3aed;
+  --ok: #16a34a;
+  --no: #dc2626;
+}
+* { box-sizing: border-box; }
+body { margin: 0; font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); font-size: 13.5px; }
+.topbar {
+  background: var(--surface); border-bottom: 1px solid #e2e8f0;
+  padding: 10px 18px; display: flex; align-items: center; justify-content: space-between;
+  flex-wrap: wrap; gap: 10px; position: sticky; top: 0; z-index: 40;
+}
+.brand { display: flex; align-items: center; gap: 10px; }
+.brand img { width: 38px; height: 38px; border-radius: 9px; object-fit: cover; }
+.brand h1 { margin: 0; font-size: 16px; }
+.brand .sub { font-size: 12px; color: var(--muted); }
+button, select, input, textarea {
+  font-family: inherit; font-size: 13px; padding: 6px 10px;
+  border-radius: 8px; border: 1px solid var(--border); background: #fff; color: var(--text);
+}
+button { cursor: pointer; font-weight: 600; }
+button.primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+button.ok { background: var(--ok); color: #fff; border-color: var(--ok); }
+button.no { background: var(--no); color: #fff; border-color: var(--no); }
+button.sm { padding: 4px 8px; font-size: 12px; }
+.container { max-width: 1580px; margin: 14px auto; padding: 0 14px; }
+.card {
+  background: var(--surface); border: 1px solid #e2e8f0; border-radius: 12px;
+  padding: 14px; margin-bottom: 14px; overflow-x: auto;
+}
+.balance-banner {
+  display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between;
+  background: #f5f3ff; border: 1px solid #ddd6fe; border-radius: 10px; padding: 10px 14px; margin-bottom: 12px;
+}
+.bal-pill {
+  background: #fff; border: 1px solid #c4b5fd; border-radius: 8px;
+  padding: 6px 12px; font-weight: 700; color: #5b21b6;
+}
+.toolbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.pills { display: flex; gap: 6px; flex-wrap: wrap; }
+.pill { padding: 5px 12px; border-radius: 999px; font-size: 12.5px; }
+.pill.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+table.schedule { width: 100%; border-collapse: collapse; font-family: "Times New Roman", Times, serif; font-size: 13px; }
+table.schedule th, table.schedule td { border: 1px solid #334155; padding: 5px 6px; text-align: center; vertical-align: top; }
+table.schedule th { background: #f1f5f9; font-weight: 700; }
+td.pos-name { text-align: left; font-weight: 700; min-width: 210px; background: #faf5ff; color: #5b21b6; }
+td.cell-click { cursor: pointer; min-width: 120px; text-align: left; }
+td.cell-click:hover { background: #f5f3ff; }
+.emp-chip {
+  display: flex; align-items: center; justify-content: space-between; gap: 4px;
+  background: #fff; border: 1px solid #c4b5fd; border-radius: 5px;
+  padding: 2px 6px; margin-bottom: 3px; font-size: 12px;
+}
+.del-btn { border: none; background: #fee2e2; color: #b91c1c; border-radius: 4px; padding: 0 5px; font-size: 11px; cursor: pointer; }
+.badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 700; }
+.badge.pending { background: #fef3c7; color: #b45309; }
+.badge.approved { background: #dcfce7; color: #15803d; }
+.badge.rejected { background: #fee2e2; color: #b91c1c; }
+.modal-bg { position: fixed; inset: 0; background: rgba(15,23,42,.45); display: flex; align-items: center; justify-content: center; z-index: 100; }
+.hidden { display: none !important; }
+.modal { background: #fff; border-radius: 12px; width: min(440px, 94vw); padding: 16px; }
+.toast { position: fixed; bottom: 18px; right: 18px; background: #0f172a; color: #fff; padding: 9px 15px; border-radius: 8px; font-size: 13px; z-index: 200; }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="brand">
+    <img src="/logo.png" alt="Logo" onerror="this.style.display='none'">
+    <div>
+      <h1>XIN NGHỈ & NGÀY PHÉP / BÙ — KHOA XÉT NGHIỆM</h1>
+      <div class="sub">Hiển thị ngày phép & ngày bù (chỉ xem) ngay trên trang xin nghỉ • Sau khi lưu không tự xóa được</div>
+    </div>
+  </div>
+  <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+    <button onclick="window.location.href='/'">← Cổng chính</button>
+    <select id="selMonth" onchange="renderAll()"></select>
+    <input type="number" id="inpYear" value="2027" style="width:78px" onchange="renderAll()">
+    <button onclick="loadData()">Làm mới</button>
+    <button id="btnStaffAuth" onclick="toggleStaffAuth()">Đăng nhập duyệt/xóa</button>
+  </div>
+</div>
+
+<div class="container">
+  <div class="card">
+    <div class="balance-banner">
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <label style="font-weight:700;">Xem số ngày của tôi:</label>
+        <select id="selMyEmp" onchange="renderMyBalance()"></select>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <span class="bal-pill" id="myPhep">Ngày phép: 12</span>
+        <span class="bal-pill" id="myBu">Ngày bù: 0</span>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <div class="pills" id="weekPills"></div>
+      <div style="font-size:12.5px; color:#475569;">
+        Click ô <b>ngày</b> để chọn tên & loại nghỉ → bấm <b>Lưu</b>. Khi được duyệt, hệ thống tự trừ ngày phép / ngày bù (hỗ trợ 0,5 ngày).
+      </div>
+    </div>
+    <table class="schedule" id="leaveGridTable"></table>
+  </div>
+
+  <div class="card">
+    <h3 style="margin:0 0 8px;">Danh sách xin nghỉ (thứ tự từ trên xuống)</h3>
+    <table class="schedule" id="leaveListTable"></table>
+  </div>
+
+  <div class="card">
+    <h3 style="margin:0 0 8px;">Bảng tổng hợp Ngày phép & Ngày bù (chỉ hiển thị)</h3>
+    <table class="schedule" id="balanceSummaryTable"></table>
+  </div>
+</div>
+
+<div id="pickModal" class="modal-bg hidden" onclick="if(event.target===this) closePickModal()">
+  <div class="modal">
+    <h3 id="pickTitle" style="margin:0 0 10px; color:var(--primary);">Đăng ký nghỉ</h3>
+    <label style="display:block;font-size:12.5px;font-weight:600;margin-bottom:4px;">Chọn nhân viên</label>
+    <select id="pickEmp" style="width:100%;margin-bottom:10px;"></select>
+    <label style="display:block;font-size:12.5px;font-weight:600;margin-bottom:4px;">Loại hình nghỉ</label>
+    <select id="pickType" style="width:100%;margin-bottom:12px;">
+      <option>Nghỉ phép sáng chiều</option>
+      <option>Nghỉ phép chiều</option>
+      <option>Nghỉ sáng phép chiều bù</option>
+      <option>Nghỉ chiều bù</option>
+    </select>
+    <div style="display:flex;justify-content:flex-end;gap:8px;">
+      <button onclick="closePickModal()">Hủy</button>
+      <button class="primary" onclick="savePickLeave()">Lưu</button>
+    </div>
+  </div>
+</div>
+
+<div id="rejectModal" class="modal-bg hidden" onclick="if(event.target===this) closeRejectModal()">
+  <div class="modal">
+    <h3 style="margin:0 0 8px; color:var(--no);">Nhập lý do không duyệt</h3>
+    <textarea id="rejectReason" rows="3" style="width:100%;" placeholder="Bắt buộc nhập lý do..."></textarea>
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:10px;">
+      <button onclick="closeRejectModal()">Hủy</button>
+      <button class="no" onclick="submitReject()">Xác nhận không duyệt</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+
+<script>
+const LEAVE_GROUPS = [
+  "Nghỉ phép sáng chiều",
+  "Nghỉ phép chiều",
+  "Nghỉ sáng phép chiều bù",
+  "Nghỉ chiều bù"
+];
+const DEFAULT_EMPLOYEES = ["Nguyễn Dương Hiển","Huỳnh Quang Minh","Ông Trương Hoàng Mai","Võ Thị Diễm My","Lê Thị Cẩm Nhiên","Nguyễn Thị Oanh","Nguyễn Thị Kim Lang","Huỳnh Thị Nhã Trúc","Lê Hồ Ánh Huệ","Lê Thúy An","Nguyễn Trần Ngọc Thảo","Nguyễn Thụy Tố Chinh","Nguyễn Thị Hoàng Liên","Lê Thị Kim Thoa","Hà Minh Huấn","Lê Thị Bé Ngoan","Nguyễn Kim Nguyên","Trần Thị Mai Hương","Nguyễn Minh Trang","Võ Ngọc Hân","Võ Thị Yến","Nguyễn Thúy Hằng","Lâm Nguyễn Phúc Vinh","Lê Minh Vương","Dương Thị Hồng Phúc","Tống Mỹ Ngọc","Nguyễn Đặng Quỳnh San","Lê Ngọc Diệp","Bùi Hữu Nghĩa","Trần Thị Tường Vi","Trần Hồng Nhiên","Hoàng Đăng Quang","Nguyễn Bích Mơ","Trương Xuân Anh","Lê Võ Thúy Đang","Nguyễn Thị Diễm Trinh","Nguyễn Huỳnh Giao","Quách Ngọc Phúc","Trần Nguyễn Phước Thiện","Nguyễn Hồng Chăm","Phùng Bảo Ngọc","Phan Trần Tuyết Nhi","Trịnh Thị Tú Anh","Nguyễn Thiện Chí"];
+
+let employees = [...DEFAULT_EMPLOYEES];
+let gridData = {};
+let requests = [];
+let balances = {};
+let currentWeek = 1;
+let staffPass = "";
+let isStaff = false;
+let pickCtx = null;
+let rejectId = null;
+
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.classList.remove('hidden');
+  clearTimeout(window._t); window._t = setTimeout(() => el.classList.add('hidden'), 2500);
+}
+
+function populateEmployeeSelects() {
+  const opts = employees.map(e => `<option value="${e.replace(/"/g,'&quot;')}">${e}</option>`).join('');
+  document.getElementById('pickEmp').innerHTML = opts;
+  const mySel = document.getElementById('selMyEmp');
+  const prev = mySel.value;
+  mySel.innerHTML = opts;
+  if (prev && employees.includes(prev)) mySel.value = prev;
+  renderMyBalance();
+}
+
+function renderMyBalance() {
+  const emp = document.getElementById('selMyEmp').value;
+  const b = balances[emp] || { phep: 12, bu: 0 };
+  document.getElementById('myPhep').textContent = 'Ngày phép còn lại: ' + (b.phep ?? 12);
+  document.getElementById('myBu').textContent = 'Ngày bù còn lại: ' + (b.bu ?? 0);
+}
+
+function initSelectors() {
+  const mSel = document.getElementById('selMonth');
+  mSel.innerHTML = '';
+  for (let m = 1; m <= 12; m++) {
+    const o = document.createElement('option');
+    o.value = m; o.textContent = 'Tháng ' + m;
+    if (m === 1) o.selected = true;
+    mSel.appendChild(o);
+  }
+  populateEmployeeSelects();
+}
+
+function weekKey() {
+  const y = document.getElementById('inpYear').value || 2027;
+  const m = String(document.getElementById('selMonth').value || 1).padStart(2, '0');
+  return `${y}-${m}-W${currentWeek}`;
+}
+
+function getWeekDates(year, month, week) {
+  const firstOfMonth = new Date(year, month - 1, 1);
+  const firstDow = firstOfMonth.getDay();
+  const offsetToMon = (firstDow === 0) ? -6 : (1 - firstDow);
+  const w1Mon = new Date(year, month - 1, 1 + offsetToMon);
+  const start = new Date(w1Mon);
+  start.setDate(w1Mon.getDate() + (week - 1) * 7);
+  return Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(start); d.setDate(start.getDate() + i); return d;
+  });
+}
+
+async function loadData() {
+  try {
+    const [rSched, rLeaves] = await Promise.all([fetch('/api/schedule'), fetch('/api/leaves')]);
+    const jSched = await rSched.json();
+    if (jSched.ok && jSched.state && Array.isArray(jSched.state.employees) && jSched.state.employees.length) {
+      employees = jSched.state.employees;
+      populateEmployeeSelects();
+    }
+    const jLeaves = await rLeaves.json();
+    if (jLeaves.ok && jLeaves.data) {
+      gridData = jLeaves.data.grid || {};
+      requests = jLeaves.data.requests || [];
+      balances = jLeaves.data.balances || {};
+      renderMyBalance();
+    }
+    renderAll();
+  } catch (e) {
+    toast('Lỗi tải dữ liệu: ' + e.message);
+  }
+}
+
+function renderWeekPills() {
+  const box = document.getElementById('weekPills');
+  box.innerHTML = '';
+  for (let w = 1; w <= 4; w++) {
+    const b = document.createElement('button');
+    b.className = 'pill' + (currentWeek === w ? ' active' : '');
+    b.textContent = 'Tuần ' + w;
+    b.onclick = () => { currentWeek = w; renderAll(); };
+    box.appendChild(b);
+  }
+}
+
+function renderAll() {
+  renderWeekPills();
+  const y = +(document.getElementById('inpYear').value || 2027);
+  const m = +(document.getElementById('selMonth').value || 1);
+  const dates = getWeekDates(y, m, currentWeek);
+  const dayNames = ['Thứ 2','Thứ 3','Thứ 4','Thứ 5','Thứ 6','Thứ 7','Chủ nhật'];
+  const wk = weekKey();
+  const wkGrid = gridData[wk] || {};
+
+  let html = '<thead><tr><th>VỊ TRÍ NGHỈ</th>' + dates.map((d, i) => `<th>${dayNames[i]}<br><span style="font-weight:normal;font-size:11px;">${d.getDate()}/${d.getMonth()+1}</span></th>`).join('') + '</tr></thead><tbody>';
+  LEAVE_GROUPS.forEach((grp, gIdx) => {
+    html += `<tr><td class="pos-name">${grp.toUpperCase()}</td>`;
+    for (let d = 0; d < 7; d++) {
+      const key = `${gIdx}_${d}`;
+      const list = wkGrid[key] || [];
+      const chips = list.map(name => {
+        const delBtn = isStaff ? `<button class="del-btn" onclick="event.stopPropagation(); deleteGridEmp('${wk}','${key}','${name.replace(/'/g,"\\'")}')">×</button>` : '';
+        return `<div class="emp-chip"><span>${name}</span>${delBtn}</div>`;
+      }).join('');
+      html += `<td class="cell-click" onclick="openPickModal('${wk}','${key}','${grp}',${d})">${chips}<div style="font-size:11px;color:#7c3aed;font-weight:600;">+ Chọn nghỉ</div></td>`;
+    }
+    html += '</tr>';
+  });
+  document.getElementById('leaveGridTable').innerHTML = html + '</tbody>';
+
+  const sorted = [...requests].sort((a, b) => (a.createdAt || '').localeCompare(b.createdAt || ''));
+  let lHtml = `<thead><tr><th>STT</th><th>Thời gian gửi</th><th>Nhân viên</th><th>Loại nghỉ</th><th>Trạng thái</th><th>Lý do không duyệt</th>${isStaff ? '<th>Duyệt / Xóa</th>' : ''}</tr></thead><tbody>`;
+  if (!sorted.length) {
+    lHtml += `<tr><td colspan="${isStaff ? 7 : 6}" style="text-align:center;color:#64748b;">Chưa có đơn xin nghỉ</td></tr>`;
+  } else {
+    sorted.forEach((r, i) => {
+      const stText = r.status === 'approved' ? 'Đã duyệt' : (r.status === 'rejected' ? 'Không duyệt' : 'Chờ duyệt');
+      lHtml += `<tr>
+        <td><b>${i + 1}</b></td>
+        <td>${r.createdAt ? new Date(r.createdAt).toLocaleString('vi-VN', { hour12: false }) : ''}</td>
+        <td><b>${r.employee}</b></td>
+        <td>${r.leaveType}</td>
+        <td><span class="badge ${r.status}">${stText}</span></td>
+        <td style="color:#b91c1c;">${r.status === 'rejected' ? (r.rejectReason || '') : '—'}</td>
+        ${isStaff ? `<td>
+          <button class="sm ok" onclick="decideReq('${r.id}','approved')">Duyệt</button>
+          <button class="sm no" onclick="openReject('${r.id}')">Không duyệt</button>
+          <button class="sm" onclick="deleteReq('${r.id}')">Xóa</button>
+        </td>` : ''}
+      </tr>`;
+    });
+  }
+  document.getElementById('leaveListTable').innerHTML = lHtml + '</tbody>';
+
+  let sHtml = '<thead><tr><th>STT</th><th style="text-align:left">Nhân viên</th><th>Ngày phép còn lại</th><th>Ngày bù còn lại</th></tr></thead><tbody>';
+  employees.forEach((emp, i) => {
+    const b = balances[emp] || { phep: 12, bu: 0 };
+    sHtml += `<tr><td>${i + 1}</td><td style="text-align:left;font-weight:600;">${emp}</td><td><b>${b.phep ?? 12}</b></td><td><b>${b.bu ?? 0}</b></td></tr>`;
+  });
+  document.getElementById('balanceSummaryTable').innerHTML = sHtml + '</tbody>';
+}
+
+function openPickModal(wk, key, grp, d) {
+  pickCtx = { wk, key, grp, d };
+  document.getElementById('pickTitle').textContent = `${grp} — Ngày ${d + 1}`;
+  document.getElementById('pickType').value = grp;
+  document.getElementById('pickModal').classList.remove('hidden');
+}
+function closePickModal() {
+  document.getElementById('pickModal').classList.add('hidden');
+  pickCtx = null;
+}
+
+async function savePickLeave() {
+  if (!pickCtx) return;
+  const employee = document.getElementById('pickEmp').value;
+  const leaveType = document.getElementById('pickType').value;
+  const r = await fetch('/api/leaves', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action: 'grid_add', weekKey: pickCtx.wk, cellKey: pickCtx.key, employee, leaveType })
+  });
+  const j = await r.json();
+  if (j.ok && j.data) {
+    gridData = j.data.grid || {};
+    requests = j.data.requests || [];
+    balances = j.data.balances || balances;
+    closePickModal();
+    renderMyBalance();
+    renderAll();
+    toast('Đã lưu đăng ký nghỉ (không thể tự xóa)');
+  } else {
+    alert(j.message || 'Lỗi lưu');
+  }
+}
+
+function toggleStaffAuth() {
+  if (isStaff) {
+    isStaff = false; staffPass = "";
+    document.getElementById('btnStaffAuth').textContent = 'Đăng nhập duyệt/xóa';
+    renderAll();
+    toast('Đã thoát quyền duyệt/xóa');
+    return;
+  }
+  const p = prompt('Nhập mật khẩu admin / người xếp lịch:');
+  if (!p) return;
+  isStaff = true; staffPass = p;
+  document.getElementById('btnStaffAuth').textContent = 'Thoát duyệt/xóa';
+  renderAll();
+  toast('Đã bật quyền duyệt / xóa');
+}
+
+async function deleteGridEmp(wk, key, employee) {
+  if (!isStaff) { alert('Chỉ tài khoản admin hoặc người xếp lịch mới được xóa!'); return; }
+  if (!confirm(`Xóa ${employee} khỏi ô nghỉ này?`)) return;
+  const r = await fetch('/api/leaves', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action: 'grid_delete', weekKey: wk, cellKey: key, employee, password: staffPass })
+  });
+  const j = await r.json();
+  if (j.ok && j.data) { gridData = j.data.grid || {}; renderAll(); toast('Đã xóa'); }
+  else alert(j.message || 'Không được phép xóa');
+}
+
+async function decideReq(id, status) {
+  const r = await fetch('/api/leaves', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action: 'decide', id, status, password: staffPass })
+  });
+  const j = await r.json();
+  if (j.ok && j.data) {
+    requests = j.data.requests || [];
+    balances = j.data.balances || balances;
+    renderMyBalance();
+    renderAll();
+    toast('Đã duyệt & tự trừ ngày phép/bù');
+  } else alert(j.message || 'Lỗi duyệt');
+}
+
+function openReject(id) {
+  rejectId = id;
+  document.getElementById('rejectReason').value = '';
+  document.getElementById('rejectModal').classList.remove('hidden');
+}
+function closeRejectModal() {
+  document.getElementById('rejectModal').classList.add('hidden');
+  rejectId = null;
+}
+async function submitReject() {
+  const reason = document.getElementById('rejectReason').value.trim();
+  if (!reason) { alert('Bắt buộc nhập lý do khi không duyệt!'); return; }
+  const r = await fetch('/api/leaves', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action: 'decide', id: rejectId, status: 'rejected', rejectReason: reason, password: staffPass })
+  });
+  const j = await r.json();
+  if (j.ok && j.data) {
+    requests = j.data.requests || [];
+    balances = j.data.balances || balances;
+    closeRejectModal();
+    renderMyBalance();
+    renderAll();
+    toast('Đã cập nhật Không duyệt');
+  } else alert(j.message || 'Lỗi');
+}
+
+async function deleteReq(id) {
+  if (!confirm('Xóa đơn xin nghỉ này?')) return;
+  const r = await fetch('/api/leaves', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action: 'delete', id, password: staffPass })
+  });
+  const j = await r.json();
+  if (j.ok && j.data) { gridData = j.data.grid || {}; requests = j.data.requests || []; renderAll(); toast('Đã xóa đơn'); }
+  else alert(j.message || 'Không được phép xóa');
+}
+
+initSelectors();
+loadData();
+</script>
+</body>
+</html>

@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lịch Làm Việc — Khoa Xét Nghiệm</title>
+<style>
+:root { --bg:#f1f5f9; --surface:#fff; --text:#0f172a; --muted:#64748b; --primary:#0f766e; --leave:#7c3aed; }
+* { box-sizing:border-box; }
+body { margin:0; font-family:'Segoe UI',system-ui,sans-serif; background:var(--bg); color:var(--text); min-height:100vh; display:flex; flex-direction:column; }
+.header { background:var(--surface); border-bottom:1px solid #e2e8f0; padding:16px 24px; display:flex; align-items:center; gap:14px; }
+.header img { width:48px; height:48px; border-radius:12px; object-fit:cover; }
+.header h1 { margin:0; font-size:18px; }
+.header .sub { font-size:14px; font-weight:700; color:var(--muted); margin-top:2px; }
+.wrap { flex:1; display:flex; align-items:center; justify-content:center; padding:24px 16px; }
+.grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:24px; width:min(860px,100%); }
+.big-card {
+  display:flex; align-items:center; justify-content:center; text-align:center;
+  min-height:210px; border-radius:18px; text-decoration:none;
+  font-size:34px; font-weight:900; letter-spacing:0.5px; color:#fff;
+  box-shadow:0 10px 26px rgba(15,23,42,.12);
+  transition:transform .15s ease, box-shadow .15s ease;
+  padding:28px;
+}
+.big-card:hover { transform:translateY(-3px); box-shadow:0 14px 30px rgba(15,23,42,.18); }
+.big-card.sched { background:var(--primary); }
+.big-card.leave { background:var(--leave); }
+</style>
+</head>
+<body>
+<div class="header">
+  <img src="/logo.png" alt="Logo" onerror="this.style.display='none'">
+  <div>
+    <h1>KHOA XÉT NGHIỆM — BỆNH VIỆN ĐA KHOA TP. CẦN THƠ</h1>
+    <div class="sub">LỊCH LÀM VIỆC</div>
+  </div>
+</div>
+<div class="wrap">
+  <div class="grid">
+    <a class="big-card sched" href="/xep-lich.html">LỊCH LÀM VIỆC</a>
+    <a class="big-card leave" href="/xin-nghi">XIN NGHỈ</a>
+  </div>
+</div>
+</body>
+</html>

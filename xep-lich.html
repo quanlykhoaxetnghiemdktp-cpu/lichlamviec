@@ -1,0 +1,3054 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lịch Làm Việc - Khoa Xét Nghiệm (BM.XN.006/04)</title>
+
+
+<style>
+:root {
+  --bg: #f1f5f9;
+  --surface: #ffffff;
+  --surface-2: #f8fafc;
+  --border: #cbd5e1;
+  --border-light: #e2e8f0;
+  --text: #0f172a;
+  --muted: #64748b;
+  --primary: #0f766e;
+  --primary-hover: #0d5d56;
+  --primary-soft: #ccfbf1;
+  --danger: #dc2626;
+  --sh-bg: #e6f4ea;
+  --sh-text: #137333;
+  --hh-bg: #fce8e6;
+  --hh-text: #c5221f;
+  --pk-bg: #eef2ff;
+  --pk-text: #1e3a8a;
+  --hc-bg: #fef3c7;
+  --hc-text: #92400e;
+  --truc-bg: #e0f2fe;
+  --truc-text: #0369a1;
+  --ratruc-bg: #f3e8ff;
+  --ratruc-text: #6b21a8;
+  --radius: 10px;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 13.5px;
+}
+.topbar {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border-light);
+  padding: 10px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  box-shadow: 0 1px 3px rgba(15,23,42,.05);
+}
+.brand { display: flex; align-items: center; gap: 12px; }
+.brand-logo {
+  width: 40px; height: 40px; border-radius: 50%;
+  background: var(--primary); color: #fff;
+  font-weight: 700; font-size: 15px;
+  display: flex; align-items: center; justify-content: center;
+  letter-spacing: 0.5px;
+  flex-shrink: 0;
+}
+.brand h1 { margin: 0; font-size: 15.5px; font-weight: 700; }
+.brand .sub { font-size: 12px; color: var(--muted); }
+.controls { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+button, select, input {
+  font-family: inherit; font-size: 13px;
+  padding: 6px 11px; border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface); color: var(--text);
+}
+button { cursor: pointer; font-weight: 600; transition: all .15s; white-space: nowrap; }
+button:hover { background: var(--surface-2); }
+button.primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+button.primary:hover { background: var(--primary-hover); }
+button.danger { background: #fef2f2; color: var(--danger); border-color: #fecaca; }
+button.danger:hover { background: #fee2e2; }
+button.sm { padding: 4px 8px; font-size: 12px; border-radius: 6px; }
+.tabs {
+  display: flex; gap: 4px; padding: 0 18px;
+  background: var(--surface); border-bottom: 1px solid var(--border-light);
+  overflow-x: auto;
+}
+.tab {
+  padding: 10px 15px; border: none; border-bottom: 2.5px solid transparent;
+  border-radius: 0; background: transparent; color: var(--muted);
+  font-weight: 600; white-space: nowrap;
+}
+.tab.active { color: var(--primary); border-bottom-color: var(--primary); }
+.container { padding: 14px 18px; max-width: 100%; }
+.card {
+  background: var(--surface); border: 1px solid var(--border-light);
+  border-radius: var(--radius); padding: 14px 16px;
+  margin-bottom: 14px; overflow-x: auto;
+  box-shadow: 0 1px 2px rgba(15,23,42,.03);
+}
+.toolbar {
+  display: flex; gap: 8px; flex-wrap: wrap; align-items: center;
+  justify-content: space-between; margin-bottom: 12px;
+}
+.week-pills { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.pill { padding: 5px 13px; border-radius: 999px; font-size: 12.5px; }
+.pill.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+table.schedule {
+  width: 100%; border-collapse: collapse;
+  font-family: "Times New Roman", Times, serif; font-size: 13px;
+}
+table.schedule th, table.schedule td {
+  border: 1px solid #334155; padding: 4px 6px; text-align: center; vertical-align: middle;
+}
+table.schedule th { background: #f1f5f9; font-weight: 700; }
+table.schedule th.today-col { background: #ccfbf1; color: #0f766e; }
+td.pos-name {
+  text-align: left; font-weight: 600; min-width: 185px; background: #fafafa;
+}
+td.cell-click {
+  cursor: pointer; min-width: 108px; text-align: left; vertical-align: top;
+  font-size: 12.5px; line-height: 1.38; padding: 4px 5px;
+}
+td.cell-click:hover { background: #f0fdfa; }
+.dept-banner td { text-align: left; font-weight: 800; padding: 7px 12px; letter-spacing: 0.4px; }
+.dept-pk td { background: var(--pk-bg); color: var(--pk-text); font-size: 28px; }
+.dept-sh td { background: var(--sh-bg); color: var(--sh-text); font-size: 28px; }
+.dept-hh td { background: var(--hh-bg); color: var(--hh-text); font-size: 28px; }
+.dept-hc td { background: var(--hc-bg); color: var(--hc-text); font-size: 24px; }
+.truc-row td { background: var(--truc-bg); color: var(--truc-text); font-weight: 700; }
+.ratruc-row td { background: var(--ratruc-bg); color: var(--ratruc-text); font-weight: 700; }
+.kem-tag { color: #b45309; font-style: italic; font-size: 11.5px; }
+.mono { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--muted); }
+.hidden { display: none !important; }
+.matrix-table { border-collapse: collapse; font-size: 12px; width: 100%; }
+.matrix-table th, .matrix-table td { border: 1px solid #cbd5e1; padding: 4px 6px; text-align: center; }
+.matrix-table th.rotate { font-size: 11px; min-width: 68px; background: #f8fafc; }
+.matrix-x { background: #d1fae5; color: #065f46; font-weight: 700; cursor: pointer; }
+.matrix-empty { cursor: pointer; color: #cbd5e1; }
+.emp-edit { text-align: left !important; min-width: 190px; font-weight: 600; cursor: text; background: #fff; }
+.emp-edit:hover { background: #f0fdfa; }
+.grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+.group-box { border: 1px solid var(--border-light); border-radius: 10px; padding: 12px; background: var(--surface-2); }
+.group-box-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 6px; }
+.group-box h3 { margin: 0; font-size: 14px; color: var(--primary); }
+.chip {
+  display: inline-flex; align-items: center; gap: 4px;
+  background: #fff; border: 1px solid var(--border);
+  border-radius: 999px; padding: 2px 9px; font-size: 12px; margin: 2px;
+}
+.chip .del { cursor: pointer; color: #94a3b8; font-weight: bold; }
+.chip .del:hover { color: var(--danger); }
+.badge-info {
+  background: #e0f2fe; color: #0369a1; border-radius: 6px;
+  padding: 6px 10px; font-size: 12.5px; margin-bottom: 10px;
+}
+.modal-bg {
+  position: fixed; inset: 0; background: rgba(15,23,42,.45);
+  display: flex; align-items: center; justify-content: center; z-index: 200;
+}
+.modal {
+  background: #fff; border-radius: 12px;
+  width: min(560px, 95vw); max-height: 88vh;
+  display: flex; flex-direction: column; padding: 16px;
+  box-shadow: 0 20px 40px rgba(0,0,0,.22);
+}
+.modal-list {
+  overflow-y: auto; display: grid; grid-template-columns: 1fr 1fr;
+  gap: 6px; margin: 10px 0; padding: 4px;
+}
+.modal-item {
+  display: flex; align-items: center; gap: 6px; padding: 5px 8px;
+  border: 1px solid var(--border-light); border-radius: 6px;
+  font-size: 12.5px; cursor: pointer;
+}
+.modal-item.skilled { background: #f0fdf4; border-color: #bbf7d0; }
+.toast {
+  position: fixed; bottom: 18px; right: 18px;
+  background: #0f172a; color: #fff; padding: 9px 15px;
+  border-radius: 8px; font-size: 13px; z-index: 300;
+  box-shadow: 0 8px 20px rgba(0,0,0,.2);
+}
+@media print {
+  @page { size: A4 landscape; margin: 7mm; }
+  .topbar, .tabs, .week-pills, .toolbar, .no-print, .toast { display: none !important; }
+  body { background: #fff; }
+  .container { padding: 0; }
+  .card { border: none; padding: 0; margin: 0; box-shadow: none; }
+  .dept-pk td, .dept-sh td, .dept-hh td { font-size: 21px !important; }
+  .dept-hc td { font-size: 18px !important; }
+  table.schedule { font-size: 11px; }
+}
+
+.container { max-width: 1680px; margin: 0 auto; }
+.dept-banner td { text-align: center; }
+.dept-pk td, .dept-sh td, .dept-hh td { font-size: 22px; }
+.dept-hc td { font-size: 19px; }
+
+/* v4: Left PHÒNG column + uppercase position names */
+.dept-col-head { width: 108px; min-width: 96px; }
+td.dept-side {
+  font-weight: 800;
+  text-align: center;
+  vertical-align: middle;
+  font-size: 16px;
+  line-height: 1.25;
+  letter-spacing: 0.4px;
+  padding: 6px 4px;
+  width: 108px;
+  min-width: 96px;
+}
+td.dept-truc { background: var(--truc-bg); color: var(--truc-text); }
+td.dept-pk-side { background: var(--pk-bg); color: var(--pk-text); }
+td.dept-sh-side { background: var(--sh-bg); color: var(--sh-text); }
+td.dept-hh-side { background: var(--hh-bg); color: var(--hh-text); }
+td.dept-hc-side { background: var(--hc-bg); color: var(--hc-text); }
+td.pos-name { text-transform: uppercase; font-size: 12px; }
+@media print {
+  td.dept-side { font-size: 13px !important; width: 88px; }
+  td.pos-name { font-size: 10.5px !important; }
+}
+
+/* v5: Auth Login, Edit Mode Guard, Save All & 10-min Auto-Logout */
+.auth-bar {
+  display: flex; align-items: center; gap: 6px;
+}
+.auth-status {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 5px 10px; border-radius: 8px;
+  font-size: 12px; font-weight: 600;
+  background: #f1f5f9; color: #475569; border: 1px solid var(--border);
+}
+.auth-status.logged-in {
+  background: #dcfce7; color: #166534; border-color: #86efac;
+}
+.auth-timer {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11.5px; background: rgba(255,255,255,0.7);
+  padding: 1px 6px; border-radius: 4px; color: #b45309;
+}
+button.save-all-btn {
+  background: #16a34a; color: #fff; border-color: #16a34a;
+}
+button.save-all-btn:hover { background: #15803d; }
+button.btn-login {
+  background: #0284c7; color: #fff; border-color: #0284c7;
+}
+button.btn-login:hover { background: #0369a1; }
+body.readonly-mode td.cell-click {
+  cursor: default !important;
+}
+body.readonly-mode td.cell-click:hover {
+  background: inherit !important;
+}
+body.readonly-mode .emp-edit {
+  cursor: default !important;
+  pointer-events: none;
+}
+body.readonly-mode .matrix-x,
+body.readonly-mode .matrix-empty {
+  cursor: default !important;
+  pointer-events: none;
+}
+body.readonly-mode .edit-only {
+  display: none !important;
+}
+.login-box {
+  width: min(380px, 94vw);
+  text-align: left;
+}
+.login-field {
+  display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px;
+}
+.login-field label {
+  font-size: 12.5px; font-weight: 600; color: var(--muted);
+}
+.login-error {
+  color: var(--danger); font-size: 12.5px; font-weight: 600;
+  margin-bottom: 8px; min-height: 18px;
+}
+@media print {
+  .auth-bar { display: none !important; }
+}
+
+/* v6: Exact screen-to-PDF color & layout fidelity */
+@media print {
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    color-adjust: exact !important;
+  }
+  @page {
+    size: A4 landscape;
+    margin: 6mm;
+  }
+  html, body {
+    background: #ffffff !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  .container {
+    max-width: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+  .card {
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    overflow: visible !important;
+  }
+  table.schedule {
+    width: 100% !important;
+    font-size: 11px !important;
+    table-layout: fixed !important;
+  }
+  table.schedule th, table.schedule td {
+    border: 1px solid #334155 !important;
+    padding: 3px 4px !important;
+    word-wrap: break-word !important;
+  }
+  td.dept-side {
+    font-size: 13px !important;
+    width: 82px !important;
+    min-width: 82px !important;
+  }
+  td.pos-name {
+    font-size: 10px !important;
+    width: 150px !important;
+    min-width: 140px !important;
+  }
+  td.cell-click {
+    font-size: 10.5px !important;
+    line-height: 1.28 !important;
+    min-width: 0 !important;
+  }
+  tr { page-break-inside: avoid !important; }
+}
+
+/* v7: Framed employee chips + smart replacement modal (suggestions top, no duplicates below) */
+.chip-list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.emp-frame {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  background: #ffffff;
+  border: 1px solid #94a3b8;
+  border-radius: 5px;
+  padding: 2px 6px;
+  font-size: 11.5px;
+  line-height: 1.25;
+  color: #0f172a;
+  box-shadow: 0 1px 0 rgba(15,23,42,0.06);
+  max-width: 100%;
+}
+.truc-row .emp-frame {
+  background: #f0f9ff;
+  border-color: #38bdf8;
+  color: #0369a1;
+}
+.ratruc-row .emp-frame {
+  background: #faf5ff;
+  border-color: #c084fc;
+  color: #6b21a8;
+}
+body:not(.readonly-mode) .emp-frame {
+  cursor: pointer;
+}
+body:not(.readonly-mode) .emp-frame:hover {
+  border-color: #0f766e;
+  background: #f0fdfa;
+}
+.cell-add-btn {
+  margin-top: 3px;
+  width: 100%;
+  font-size: 10.5px;
+  padding: 1px 4px;
+  border-radius: 4px;
+  border: 1px dashed #94a3b8;
+  background: rgba(255,255,255,0.75);
+  color: #475569;
+  font-weight: 600;
+}
+.cell-add-btn:hover {
+  border-color: #0f766e;
+  color: #0f766e;
+  background: #f0fdfa;
+}
+body.readonly-mode .cell-add-btn {
+  display: none !important;
+}
+
+.replace-section-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: #0f766e;
+  margin: 8px 0 4px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.replace-suggest-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+  gap: 5px;
+  max-height: 155px;
+  overflow-y: auto;
+  padding: 6px;
+  background: #f0fdfa;
+  border: 1px solid #99f6e4;
+  border-radius: 8px;
+}
+.replace-btn {
+  text-align: left;
+  padding: 6px 8px;
+  border-radius: 6px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  font-size: 12px;
+  font-weight: 600;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.replace-btn.suggest {
+  border-color: #14b8a6;
+  background: #ffffff;
+}
+.replace-btn:hover {
+  border-color: #0f766e;
+  background: #ccfbf1;
+}
+.replace-meta {
+  font-size: 10.5px;
+  font-weight: 400;
+  color: #64748b;
+}
+.replace-all-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
+  gap: 5px;
+  max-height: 210px;
+  overflow-y: auto;
+  padding: 6px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+}
+@media print {
+  .cell-add-btn { display: none !important; }
+  .emp-frame {
+    box-shadow: none !important;
+    border: 1px solid #64748b !important;
+    padding: 1px 4px !important;
+    font-size: 9.8px !important;
+  }
+}
+
+</style>
+
+<link rel="icon" type="image/png" href="data:image/png;base64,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">
+
+
+
+
+<style id="guestMinimalStyle">
+body.guest-mode #portalSwitchBar,
+body.guest-mode .tabs,
+body.guest-mode .toolbar,
+body.guest-mode .edit-only,
+body.guest-mode #view-groups,
+body.guest-mode #view-tua,
+body.guest-mode #view-matrix,
+body.guest-mode #view-stats,
+body.guest-mode #view-balances,
+body.guest-mode #view-comp,
+body.guest-mode #view-history,
+body.guest-mode #view-accounts,
+body.guest-mode .topbar .sub,
+body.guest-mode .topbar button:not(#btnGuestLogin) {
+  display: none !important;
+}
+body.guest-mode .topbar {
+  justify-content: space-between;
+}
+body.guest-mode #view-schedule {
+  display: block !important;
+}
+body.guest-mode td.cell-click,
+body.guest-mode .cell-click {
+  pointer-events: none;
+  cursor: default;
+}
+</style>
+
+
+<style id="strictStatsAndAuthStyle">
+/* THỐNG KÊ CÔNG: KHÔNG ĐƯỢC SỬA DÙ Ở TÀI KHOẢN NÀO (KỂ CẢ ADMIN) */
+#view-stats input,
+#view-stats select,
+#view-stats textarea,
+#view-stats button.edit-only,
+#view-stats .edit-only,
+#view-stats [contenteditable="true"] {
+  pointer-events: none !important;
+  opacity: 0.72;
+  background-color: #f1f5f9 !important;
+  cursor: not-allowed !important;
+}
+#view-stats .readonly-stats-banner {
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  color: #334155;
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+  margin-bottom: 10px;
+}
+
+/* KHI CHƯA ĐĂNG NHẬP: KHÓA MỌI CHỖ CHỈNH SỬA TRÊN LỊCH, NHÓM, TUA, MA TRẬN, NGÀY PHÉP & BÙ */
+body.guest-mode #view-schedule input,
+body.guest-mode #view-schedule select,
+body.guest-mode #view-schedule textarea,
+body.guest-mode #view-groups input,
+body.guest-mode #view-groups select,
+body.guest-mode #view-groups button,
+body.guest-mode #view-tua input,
+body.guest-mode #view-tua select,
+body.guest-mode #view-tua button,
+body.guest-mode #view-matrix input,
+body.guest-mode #view-matrix select,
+body.guest-mode #view-matrix button,
+body.guest-mode #view-balances input,
+body.guest-mode #view-balances select,
+body.guest-mode #view-balances button,
+body.guest-mode #view-balances .edit-only {
+  pointer-events: none !important;
+  opacity: 0.65;
+  cursor: not-allowed !important;
+}
+</style>
+
+
+<style id="nbSplitRuleStyle">
+
+</style>
+
+
+
+
+
+
+
+
+<style id="stickyDaysHeaderStyle">
+/* Make sure scroll containers do NOT clip sticky headers */
+html, body {
+  overflow-x: visible;
+}
+#view-schedule .card,
+#view-schedule .sched-wrap,
+#view-schedule .table-wrap {
+  overflow: visible !important;
+}
+#scheduleTable {
+  width: 100%;
+  border-collapse: collapse;
+}
+#scheduleTable thead th {
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 45 !important;
+  background: #f1f5f9 !important;
+  box-shadow: inset 0 -2px 0 #334155, 0 2px 6px rgba(15,23,42,.08);
+  text-transform: uppercase;
+}
+#scheduleTable td.dept-nghi {
+  background: #ede9fe !important;
+  color: #4c1d95 !important;
+  font-weight: 800;
+  text-align: center;
+  vertical-align: middle;
+  text-transform: uppercase;
+  font-size: 13.5px;
+  border: 1px solid #334155;
+}
+#scheduleTable tr.nghi-row td.pos-name {
+  background: #f5f3ff !important;
+  color: #4c1d95 !important;
+  font-weight: 700;
+  text-transform: uppercase;
+  border: 1px solid #334155;
+}
+#scheduleTable tr.nghi-row td.nghi-cell {
+  background: #ffffff;
+  border: 1px solid #334155;
+  vertical-align: top;
+  padding: 4px 5px;
+  min-width: 110px;
+}
+.lv-chip {
+  display: inline-block;
+  padding: 2px 6px;
+  margin: 1px 2px;
+  border-radius: 5px;
+  font-size: 11.5px;
+  font-weight: 600;
+  border: 1px solid #cbd5e1;
+}
+.lv-chip.approved { background: #dcfce7; color: #166534; border-color: #86efac; }
+.lv-chip.pending { background: #fef3c7; color: #92400e; border-color: #fcd34d; }
+.lv-chip.rejected { background: #fee2e2; color: #991b1b; border-color: #fca5a5; text-decoration: line-through; }
+.lv-chip.group { background: #e2e8f0; color: #1e293b; border-color: #94a3b8; }
+.lv-chip.sched { background: #dbeafe; color: #1e40af; border-color: #93c5fd; }
+</style>
+
+
+<style id="hideNbBannerStyle">
+.nb-split-banner { display: none !important; }
+</style>
+
+</head>
+<body>
+<div id="portalSwitchBar" style="background:#0f172a;color:#fff;padding:7px 16px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:12.5px;">
+  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+    <a href="/portal.html" style="color:#fff;background:#334155;padding:4px 10px;border-radius:6px;text-decoration:none;font-weight:700;">← Chọn lại: LỊCH LÀM VIỆC / XIN NGHỈ</a>
+    <a href="/xep-lich.html" style="color:#fff;background:#0f766e;padding:4px 10px;border-radius:6px;text-decoration:none;font-weight:700;">LỊCH LÀM VIỆC</a>
+    <a href="/xin-nghi" style="color:#fff;background:#7c3aed;padding:4px 10px;border-radius:6px;text-decoration:none;font-weight:700;">XIN NGHỈ</a>
+  </div>
+  <div style="color:#cbd5e1;">Khoa Xét Nghiệm — BVĐK TP. Cần Thơ</div>
+</div>
+
+<div class="topbar no-print">
+  <div class="brand">
+    <img src="data:image/png;base64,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" alt="Xếp lịch" style="width:42px;height:42px;border-radius:10px;object-fit:cover;flex-shrink:0;">
+    <div>
+      <h1>Lịch Làm Việc — Khoa Xét Nghiệm (BM.XN.006/04)</h1>
+      <div class="sub">Bệnh viện Đa khoa TP. Cần Thơ • 45 Nhân viên • 22 Vị trí • 6 Tua Trực</div>
+    </div>
+  </div>
+  <div class="controls">
+    <select id="selMonth"></select>
+    <input type="number" id="inpYear" style="width:78px" value="2027">
+    <button class="primary edit-only" onclick="autoScheduleWeek()">Xếp Tuần</button>
+    <button class="edit-only" onclick="autoScheduleMonth()">Xếp Tháng</button>
+    
+    <button onclick="window.open('/xin-nghi', '_blank')" style="background:#7c3aed;color:#fff;border-color:#7c3aed;">Mở Xin nghỉ</button>
+    <button onclick="syncScheduleFromCloud()" title="Tải lịch mới nhất từ Vercel Redis">Tải từ Web</button>
+    <button class="edit-only" onclick="pushScheduleToCloud()" style="background:#0284c7;color:#fff;border-color:#0284c7;" title="Lưu lịch lên Vercel để đồng bộ với phần mềm Xin nghỉ">Đồng bộ lên Web</button>
+
+    <button onclick="exportPDF()">Xuất PDF (Tuần)</button>
+    <button onclick="exportJSONBackup()" title="Tải file JSON sao lưu toàn bộ dữ liệu">Sao lưu JSON</button>
+    <button onclick="triggerJSONImport()" title="Nạp/đồng bộ dữ liệu từ file JSON">Đồng bộ JSON</button>
+    <input type="file" id="jsonFileInput" accept=".json,application/json" style="display:none" onchange="importJSONFile(event)">
+    <div class="auth-bar">
+      <span id="authStatus" class="auth-status">Chế độ xem</span>
+      <button id="btnLogin" class="btn-login" onclick="openLoginModal()">Đăng nhập</button>
+      <button id="btnSaveAll" class="save-all-btn edit-only" onclick="saveAllAndLogout()">Lưu tổng & Thoát</button>
+      <button id="btnLogout" class="sm danger edit-only" onclick="logoutAuth('Đã đăng xuất tài khoản')">Thoát</button>
+    </div>
+  </div>
+</div>
+
+<div class="tabs no-print">
+  <button class="tab active" onclick="switchTab('schedule', this)">Lịch Tuần / Tháng</button>
+  <button class="tab" onclick="switchTab('groups', this)">Quản lý Nhóm</button>
+  <button class="tab" onclick="switchTab('tua', this)">Tua Trực & Trực Kèm</button>
+  <button class="tab" onclick="switchTab('matrix', this)">Ma trận (45 NV)</button>
+  <button class="tab" onclick="switchTab('stats', this)">Thống kê công</button>
+  <button class="tab" onclick="switchTab('balances', this)">Ngày phép & Bù</button>
+  <button class="tab edit-only" onclick="switchTab('comp', this)">Ngày được bù</button>
+  <button class="tab edit-only" onclick="switchTab('history', this)">Lịch sử</button>
+  <button class="tab edit-only" onclick="switchTab('accounts', this)">Tài khoản</button>
+
+</div>
+
+<div class="container">
+  <!-- TAB 1: LICH TUAN / THANG -->
+  <div id="view-schedule">
+    <div class="toolbar no-print">
+      <div class="week-pills" id="weekPills"></div>
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        <button class="sm edit-only" onclick="clearCurrentWeek()">Xóa lịch tuần</button>
+        <button class="sm edit-only" onclick="applyTuaToWeek()">Nạp Tua Trực → Ra Trực</button>
+        <button class="sm danger edit-only" onclick="resetAllData()">Nạp lại dữ liệu gốc</button>
+      </div>
+    </div>
+    <div class="card">
+      <div style="text-align:center; font-family:'Times New Roman', serif; margin-bottom:8px;">
+        <div style="font-size:16px; font-weight:bold;">BẢNG PHÂN CÔNG CÔNG VIỆC — KHOA XÉT NGHIỆM (BM.XN.006/04)</div>
+        <div id="scheduleTitle" style="font-size:14px; font-style:italic; margin-top:2px;"></div>
+      </div>
+      <table class="schedule" id="scheduleTable"></table>
+    </div>
+  </div>
+
+  <!-- TAB 2: QUAN LY NHOM -->
+  <div id="view-groups" class="hidden">
+    <div class="card">
+      <div class="toolbar">
+        <div><strong>Quản lý Nhóm chuyên môn & vận hành</strong></div>
+        <div style="display:flex; gap:6px;">
+          <input type="text" id="newGroupName" class="edit-only" placeholder="Tên nhóm mới...">
+          <button class="primary sm edit-only" onclick="addGroup()">+ Thêm nhóm</button>
+        </div>
+      </div>
+      <div class="grid-2" id="groupsContainer"></div>
+    </div>
+  </div>
+
+  <!-- TAB 3: TUA TRUC & TRUC KEM -->
+  <div id="view-tua" class="hidden">
+    <div class="card">
+      <div class="badge-info">
+        Thiết lập <strong>6 Tua trực chuẩn</strong> xoay vòng liên tục từ ngày mốc. Khi xếp lịch tuần, hệ thống tự động đưa Tua của ngày hôm trước sang dòng <strong>RA TRỰC</strong> ngày hôm sau.
+      </div>
+      <div style="display:flex; gap:14px; flex-wrap:wrap; align-items:center; margin-bottom:14px;">
+        <label>Ngày mốc xoay Tua: <input type="date" id="tuaAnchorDate" value="2027-01-01" onchange="if(!requireAuth()){renderTuaTab();return;} saveTuaSettings()"></label>
+        <label><input type="checkbox" id="chkAutoTuaRotation" onchange="if(!requireAuth()){renderTuaTab();return;} saveTuaSettings()"> Tự động xoay 6 Tua trực</label>
+        <label><input type="checkbox" id="chkCompanionEnabled" onchange="if(!requireAuth()){renderTuaTab();return;} saveTuaSettings()"> Bật Nhóm Trực Kèm</label>
+        <label>Chế độ kèm:
+          <select id="selCompanionMode" onchange="if(!requireAuth()){renderTuaTab();return;} saveTuaSettings()">
+            <option value="parallel">Trực kèm song song</option>
+            <option value="rotate">Xoay vòng trực kèm</option>
+          </select>
+        </label>
+      </div>
+      <div class="grid-2" id="tuaContainer"></div>
+    </div>
+  </div>
+
+  <!-- TAB 4: MA TRAN 45 NV -->
+  <div id="view-matrix" class="hidden">
+    <div class="card">
+      <div class="toolbar">
+        <div style="font-size:13px; color:var(--muted);">
+          Click vào <b>tên nhân viên</b> để sửa trực tiếp (Enter hoặc click ra ngoài để lưu, tự đồng bộ toàn hệ thống). Click ô kỹ năng để bật/tắt dấu <b>X</b>.
+        </div>
+        <div style="display:flex; gap:6px;">
+          <input type="text" id="searchEmp" placeholder="Tìm nhân viên..." oninput="renderMatrix()">
+          <button class="sm edit-only" onclick="addEmployee()">+ Thêm NV</button>
+        </div>
+      </div>
+      <div style="overflow-x:auto;"><table class="matrix-table" id="matrixTable"></table></div>
+    </div>
+  </div>
+
+  <!-- TAB 5: THONG KE CONG -->
+  <div id="view-stats" class="hidden">
+    <div class="card">
+      <div class="toolbar">
+        <h3 style="margin:0;">Thống kê số ca làm việc & ca trực</h3>
+        <div style="display:flex; gap:6px;">
+          <button class="sm active" id="btnStatWeek" onclick="renderStats('week')">Tuần hiện tại</button>
+          <button class="sm" id="btnStatMonth" onclick="renderStats('month')">Cả tháng</button>
+        </div>
+      </div>
+      <table class="matrix-table" id="statsTable"></table>
+    </div>
+  </div>
+</div>
+
+
+  <!-- TAB 6: NGAY PHEP & BU -->
+  <div id="view-balances" class="hidden">
+    <div class="card">
+      <div class="toolbar">
+        <div>
+          <h3 style="margin:0;">Quản lý Ngày phép & Ngày bù (hỗ trợ 0,5 ngày)</h3>
+          <div style="font-size:12px;color:var(--muted);">Khi duyệt đơn ở Xin nghỉ, hệ thống tự trừ ngày phép/ngày bù (Nghỉ phép sáng chiều = -1 phép; Nghỉ phép chiều = -0,5 phép; Nghỉ chiều bù = -0,5 bù; Nghỉ sáng phép chiều bù = -0,5 phép -0,5 bù).</div>
+        </div>
+        <div style="display:flex;gap:6px;">
+          <button class="sm" onclick="loadLeaveBalancesFromCloud()">Tải từ Web</button>
+          <button class="primary sm edit-only" onclick="saveLeaveBalancesToCloud()">Lưu & Đồng bộ</button>
+        </div>
+      </div>
+      <div style="overflow-x:auto;">
+        <table class="matrix-table" id="balancesTable"></table>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- TAB: NGAY DUOC BU -->
+  <div id="view-comp" class="hidden">
+    <div class="card">
+      <div class="toolbar">
+        <div>
+          <h3 style="margin:0;">Ngày được bù (Thứ 7 hằng tuần & Ngày lễ trong năm)</h3>
+          <div style="font-size:12px;color:var(--muted);">Cộng +1 ngày bù cho từng nhân viên trong nhóm trực ngày Thứ 7 hoặc Ngày lễ.</div>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+          <input type="date" id="holDateInp">
+          <input type="text" id="holNameInp" placeholder="Tên ngày lễ...">
+          <button class="primary sm edit-only" onclick="addHolidayCloud()">+ Thêm lễ</button>
+          <button class="sm" onclick="loadLeaveBalancesFromCloud()">Tải mới</button>
+        </div>
+      </div>
+      <div id="holChips" style="margin-bottom:10px;display:flex;gap:6px;flex-wrap:wrap;"></div>
+      <div style="overflow-x:auto;"><table class="matrix-table" id="compCreditsTable"></table></div>
+    </div>
+  </div>
+
+  <!-- TAB: LICH SU (2 CHE DO) -->
+  <div id="view-history" class="hidden">
+    <div class="card">
+      <div class="toolbar">
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="sm primary" id="btnHModeEmp" onclick="setHistSubMode('emp')">Theo nhân viên</button>
+          <button class="sm" id="btnHModeAudit" onclick="setHistSubMode('audit')">Nhật ký chỉnh sửa (Audit Log)</button>
+        </div>
+        <button class="sm danger edit-only" onclick="clearAuditCloud()">Xóa nhật ký (admin)</button>
+      </div>
+      <div id="histEmpBar" class="toolbar">
+        <select id="histEmpSel" onchange="renderHistoryTab()"></select>
+        <input type="date" id="histDateFrom" onchange="renderHistoryTab()">
+        <input type="date" id="histDateTo" onchange="renderHistoryTab()">
+      </div>
+      <div style="overflow-x:auto;"><table class="matrix-table" id="histMainTable"></table></div>
+    </div>
+  </div>
+
+  <!-- TAB: TAI KHOAN & PHAN QUYEN -->
+  <div id="view-accounts" class="hidden">
+    <div class="card">
+      <div class="toolbar">
+        <div>
+          <h3 style="margin:0;">Quản lý Tài khoản & Phân quyền (chỉ admin)</h3>
+          <div style="font-size:12px;color:var(--muted);">Tài khoản mặc định: <b>admin</b> / <b>123456</b> (Super Admin).</div>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <input type="text" id="newAccUser" placeholder="Tài khoản mới">
+          <input type="password" id="newAccPass" placeholder="Mật khẩu">
+          <button class="primary sm" onclick="createAccCloud()">+ Tạo tài khoản</button>
+        </div>
+      </div>
+      <div style="overflow-x:auto;"><table class="matrix-table" id="accManageTable"></table></div>
+    </div>
+  </div>
+
+<!-- MODAL CHON NHAN VIEN CHO O LICH / NHOM / TUA -->
+<div id="cellModal" class="modal-bg hidden" onclick="if(event.target===this) closeModal()">
+  <div class="modal">
+    <h3 id="modalTitle" style="margin:0 0 4px;">Chọn nhân viên</h3>
+    <input type="text" id="modalSearch" placeholder="Lọc nhanh tên nhân viên..." oninput="filterModalList()" style="margin:6px 0;">
+    <div class="modal-list" id="modalList"></div>
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-top:6px;">
+      <button class="sm" onclick="clearModalChecks()">Bỏ chọn hết</button>
+      <div style="display:flex; gap:8px;">
+        <button onclick="closeModal()">Hủy</button>
+        <button class="primary" onclick="saveModal()">Lưu</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- MODAL DANG NHAP TAI KHOAN QUAN LY -->
+
+<!-- MODAL THAY THE / CHO NGHI NHAN VIEN -->
+<div id="replaceModal" class="modal-bg hidden" onclick="if(event.target===this) closeReplaceModal()">
+  <div class="modal" style="width:min(680px,96vw);">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+      <div>
+        <h3 id="replaceTitle" style="margin:0; color:var(--primary);">Thay thế nhân viên</h3>
+        <div id="replaceSubtitle" style="font-size:12px; color:var(--muted); margin-top:2px;"></div>
+      </div>
+      <button class="sm danger" onclick="offTargetEmployee()">Cho nghỉ / Xóa khỏi vị trí</button>
+    </div>
+
+    <div class="replace-section-title">
+      <span>Gợi ý thay thế (đúng kỹ năng, rảnh ca, ít công nhất)</span>
+      <span id="suggestCount" class="mono"></span>
+    </div>
+    <div id="replaceSuggestList" class="replace-suggest-grid"></div>
+
+    <div class="replace-section-title" style="margin-top:10px;">
+      <span>Danh sách thay thế còn lại (không trùng gợi ý)</span>
+      <input type="text" id="replaceSearch" placeholder="Tìm tên nhân viên..." oninput="renderReplaceLists()" style="width:190px; padding:4px 8px; font-size:12px;">
+    </div>
+    <div id="replaceOtherList" class="replace-all-grid"></div>
+
+    <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:10px;">
+      <button onclick="closeReplaceModal()">Đóng</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- MODAL SAO LUU JSON 3 VI TRI -->
+<div id="backupModal" class="modal-bg hidden" onclick="if(event.target===this) closeBackupModal()">
+  <div class="modal" style="width:min(620px,96vw);">
+    <h3 style="margin:0 0 4px; color:var(--primary);">Sao lưu JSON — Chọn tối đa 3 vị trí</h3>
+    <div style="font-size:12px; color:var(--muted); margin-bottom:10px;">
+      Trên Chrome/Edge (Windows), bạn có thể bấm <b>Chọn thư mục</b> cho từng vị trí (VD: ổ đĩa, thư mục chia sẻ, USB). Nếu trình duyệt không hỗ trợ chọn thư mục trực tiếp, hệ thống sẽ tự tải file xuống.
+    </div>
+    <div id="backupSlotsList" style="display:flex; flex-direction:column; gap:8px;"></div>
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-top:14px; gap:8px; flex-wrap:wrap;">
+      <button class="sm" onclick="resetBackupTargets()">Đặt lại 3 vị trí</button>
+      <div style="display:flex; gap:8px;">
+        <button onclick="closeBackupModal()">Đóng</button>
+        <button class="primary" onclick="runMultiLocationBackup()">Sao lưu ngay</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="loginModal" class="modal-bg hidden" onclick="if(event.target===this) closeLoginModal()">
+  <div class="modal login-box">
+    <h3 style="margin:0 0 10px; color:var(--primary);">Đăng nhập quyền chỉnh sửa</h3>
+    <div class="login-field">
+      <label for="loginUser">Tài khoản</label>
+      <input type="text" id="loginUser" placeholder="admin" onkeydown="if(event.key==='Enter') submitLogin()">
+    </div>
+    <div class="login-field">
+      <label for="loginPass">Mật khẩu</label>
+      <input type="password" id="loginPass" placeholder="Nhập mật khẩu" onkeydown="if(event.key==='Enter') submitLogin()">
+    </div>
+    <div id="loginError" class="login-error"></div>
+    <div style="font-size:11.5px; color:var(--muted); margin-bottom:10px;">
+      Mặc định: tài khoản <b>admin</b> / mật khẩu <b>123456</b> (Tự động thoát sau 10 phút không thao tác).
+    </div>
+    <div style="display:flex; justify-content:flex-end; gap:8px;">
+      <button onclick="closeLoginModal()">Hủy</button>
+      <button class="primary" onclick="submitLogin()">Đăng nhập</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+
+<script>
+const BASE_DATA = {"positions": ["Phòng nhận bệnh", "Bấm đường", "In kết quả ngoại trú", "Trả kết quả ngoại trú", "Lên mẫu Sinh Hóa , Lưu mẫu", "Miễn dịch, Test nhanh", "QC", "Cộng sổ - Zalo - cộng VT HC SH", "Thận nhân tạo - Khám sức khỏe", "Phát máu", "Chạy mẫu, Lưu mẫu HH", "Nước tiểu, cộng VT HC HH", "Gửi mẫu, cộng máu", "Đọc Lame", "Phòng Giun", "Phòng Vi sinh", "Phòng Sinh học phân tử", "Lãnh đạo", "BHYT", "Quản lý chất lượng", "Kho Vật tư - Hóa chất", "Vệ Sinh, 5S"], "sangReq": [4, 1, 1, 1, 2, 2, 1, 1, 0, 1, 1, 1, 1, 1, 1, 2, 2, 1, 0, 0, 1, 0], "chieuReq": [2, 0, 0, 0, 1, 2, 1, 1, 0, 1, 1, 1, 1, 1, 1, 2, 2, 1, 0, 0, 1, 0], "employees": ["Nguyễn Dương Hiển", "Huỳnh Quang Minh", "Ông Trương Hoàng Mai", "Võ Thị Diễm My", "Lê Thị Cẩm Nhiên", "Nguyễn Thị Oanh", "Nguyễn Thị Kim Lang", "Huỳnh Thị Nhã Trúc", "Lê Hồ Ánh Huệ", "Lê Thúy An", "Nguyễn Trần Ngọc Thảo", "Nguyễn Thụy Tố Chinh", "Nguyễn Thị Hoàng Liên", "Lê Thị Kim Thoa", "Hà Minh Huấn", "Lê Thị Bé Ngoan", "Nguyễn Kim Nguyên", "Trần Thị Mai Hương", "Nguyễn Minh Trang", "Võ Ngọc Hân", "Võ Thị Yến", "Nguyễn Thúy Hằng", "Lâm Nguyễn Phúc Vinh", "Lê Minh Vương", "Dương Thị Hồng Phúc", "Tống Mỹ Ngọc", "Nguyễn Đặng Quỳnh San", "Lê Ngọc Diệp", "Bùi Hữu Nghĩa", "Trần Thị Tường Vi", "Trần Hồng Nhiên", "Hoàng Đăng Quang", "Nguyễn Bích Mơ", "Nguyễn Thị Kim Thoa", "Trương Xuân Anh", "Lê Võ Thúy Đang", "Nguyễn Thị Diễm Trinh", "Nguyễn Huỳnh Giao", "Quách Ngọc Phúc", "Trần Nguyễn Phước Thiện", "Nguyễn Hồng Chăm", "Phùng Bảo Ngọc", "Phan Trần Tuyết Nhi", "Trịnh Thị Tú Anh", "Nguyễn Thiện Chí"], "matrix": {"Nguyễn Dương Hiển": [17], "Huỳnh Quang Minh": [17], "Ông Trương Hoàng Mai": [17], "Võ Thị Diễm My": [15, 16], "Lê Thị Cẩm Nhiên": [12, 15, 16], "Nguyễn Thị Oanh": [0, 1, 2, 3, 4, 5, 8, 9, 10, 11, 18, 21], "Nguyễn Thị Kim Lang": [0, 1, 2, 3, 4, 5, 8, 9, 10, 11, 12, 15, 16, 19], "Huỳnh Thị Nhã Trúc": [0, 1, 2, 3, 4, 5, 8, 9, 10, 11, 15, 16], "Lê Hồ Ánh Huệ": [0, 1, 2, 3, 4, 5, 8, 9, 10, 11, 13, 18, 21], "Lê Thúy An": [15, 16], "Nguyễn Trần Ngọc Thảo": [0, 1, 2, 3, 4, 5, 8, 9, 10, 11, 18, 21], "Nguyễn Thụy Tố Chinh": [0, 1, 2, 3, 4, 5, 8, 9, 10, 11, 15, 16], "Nguyễn Thị Hoàng Liên": [0, 1, 2, 3, 4, 5, 8, 9, 10, 11, 12, 18, 21], "Lê Thị Kim Thoa": [15, 16], "Hà Minh Huấn": [0, 1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 18, 21], "Lê Thị Bé Ngoan": [15, 16, 19], "Nguyễn Kim Nguyên": [0, 1, 2, 3, 4, 5, 8, 9, 10, 11, 14, 18, 21], "Trần Thị Mai Hương": [0, 1, 2, 3, 4, 5, 8, 9, 10, 11, 14, 18, 21], "Nguyễn Minh Trang": [0, 1, 2, 3, 4, 5, 8, 9, 10, 11, 14, 18, 21], "Võ Ngọc Hân": [15, 16], "Võ Thị Yến": [0, 1, 2, 3, 4, 5, 8, 9, 10, 11, 13, 14, 18, 21], "Nguyễn Thúy Hằng": [0, 1, 2, 3, 4, 5, 8, 9, 10, 11, 14, 18, 21], "Lâm Nguyễn Phúc Vinh": [0, 1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 18, 19, 21], "Lê Minh Vương": [0, 1, 2, 3, 4, 5, 8, 9, 10, 11, 13, 18, 19, 21], "Dương Thị Hồng Phúc": [0, 1, 2, 3, 4, 5, 8, 9, 10, 11, 12, 14, 18, 21], "Tống Mỹ Ngọc": [0, 1, 2, 3, 4, 5, 8, 9, 10, 11, 12, 18, 21], "Nguyễn Đặng Quỳnh San": [0, 1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 18, 21], "Lê Ngọc Diệp": [0, 1, 2, 3, 4, 5, 8, 9, 10, 11, 18, 21], "Bùi Hữu Nghĩa": [0, 1, 2, 3, 4, 5, 8, 9, 10, 11, 12, 18, 21], "Trần Thị Tường Vi": [0, 1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 13, 18, 19, 21], "Trần Hồng Nhiên": [0, 1, 2, 3, 4, 5, 8, 9, 10, 11, 13, 18, 19, 21], "Hoàng Đăng Quang": [0, 1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 13, 18, 19, 21], "Nguyễn Bích Mơ": [0, 1, 2, 3, 4, 5, 8, 9, 10, 11, 13, 18, 21], "Nguyễn Thị Kim Thoa": [0, 1, 2, 3, 4, 5, 8, 9, 10, 11, 18, 21], "Trương Xuân Anh": [0, 1, 2, 3, 4, 5, 8, 9, 10, 11, 18, 20, 21], "Lê Võ Thúy Đang": [0, 1, 2, 3, 4, 5, 8, 9, 10, 11, 13, 18, 19, 21], "Nguyễn Thị Diễm Trinh": [0, 1, 2, 3, 4, 5, 8, 9, 10, 11, 12, 14, 18, 21], "Nguyễn Huỳnh Giao": [0, 1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 13, 18, 19, 21], "Quách Ngọc Phúc": [0, 1, 2, 3, 4, 5, 8, 9, 10, 11, 18, 21], "Trần Nguyễn Phước Thiện": [0, 1, 2, 3, 4, 5, 8, 9, 10, 11, 18, 21], "Nguyễn Hồng Chăm": [0, 1, 2, 3, 4, 5, 8, 9, 10, 11, 13, 18, 19, 21], "Phùng Bảo Ngọc": [0, 1, 2, 3, 4, 5, 8, 9, 10, 11, 12, 18, 20, 21], "Phan Trần Tuyết Nhi": [0, 1, 2, 3, 4, 5, 8, 9, 10, 11, 13, 18, 19, 21], "Trịnh Thị Tú Anh": [0, 1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 12, 14, 18, 21], "Nguyễn Thiện Chí": [0, 20]}};
+const STORAGE_KEY = "BM_XN_006_04_BV_CAN_THO_V11";
+
+const DEFAULT_GROUPS = [
+  { name: "Nhóm Quản lý", members: ["Nguyễn Dương Hiển", "Huỳnh Quang Minh", "Ông Trương Hoàng Mai", "Nguyễn Thiện Chí"] },
+  { name: "Nhóm Giun", members: ["Nguyễn Kim Nguyên", "Trần Thị Mai Hương", "Nguyễn Minh Trang", "Võ Thị Yến", "Nguyễn Thúy Hằng"] },
+  { name: "Nhóm Vật tư - Hóa chất", members: ["Trương Xuân Anh", "Phùng Bảo Ngọc", "Nguyễn Thiện Chí"] },
+  { name: "Nhóm QC", members: ["Hà Minh Huấn", "Lâm Nguyễn Phúc Vinh", "Trần Thị Tường Vi", "Hoàng Đăng Quang", "Nguyễn Huỳnh Giao"] },
+  { name: "Nhóm SHPT - Vi sinh", members: ["Võ Thị Diễm My", "Lê Thị Cẩm Nhiên", "Lê Thúy An", "Lê Thị Kim Thoa", "Lê Thị Bé Ngoan", "Võ Ngọc Hân"] },
+  { name: "Nhóm Nghỉ dài hạn", members: [] }
+];
+
+const DEFAULT_TUA = [
+  { name: "Tua 1", members: ["Nguyễn Thị Oanh", "Nguyễn Trần Ngọc Thảo", "Nguyễn Đặng Quỳnh San"], companions: [] },
+  { name: "Tua 2", members: ["Nguyễn Thị Kim Lang", "Nguyễn Thị Hoàng Liên", "Lê Ngọc Diệp"], companions: [] },
+  { name: "Tua 3", members: ["Huỳnh Thị Nhã Trúc", "Hà Minh Huấn", "Bùi Hữu Nghĩa"], companions: [] },
+  { name: "Tua 4", members: ["Lê Hồ Ánh Huệ", "Nguyễn Kim Nguyên", "Trần Thị Tường Vi"], companions: [] },
+  { name: "Tua 5", members: ["Nguyễn Thụy Tố Chinh", "Trần Thị Mai Hương", "Trần Hồng Nhiên"], companions: [] },
+  { name: "Tua 6", members: ["Võ Thị Yến", "Nguyễn Thúy Hằng", "Hoàng Đăng Quang"], companions: [] }
+];
+
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.remove('hidden');
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => el.classList.add('hidden'), 2400);
+}
+
+function shortName(full) {
+  const isKem = full.endsWith(' (kèm)');
+  const base = isKem ? full.replace(' (kèm)', '') : full;
+  const parts = base.trim().split(/\s+/);
+  if (parts.length === 1) return full;
+  const last = parts[parts.length - 1];
+  const same = appState.employees.filter(e => e.trim().split(/\s+/).pop() === last);
+  const label = same.length > 1 ? parts[0][0] + "." + last : last;
+  return isKem ? `${label} <span class="kem-tag">(kèm)</span>` : label;
+}
+
+function createDefaultState() {
+  return {
+    employees: [...BASE_DATA.employees],
+    positions: [...BASE_DATA.positions],
+    sangReq: [...BASE_DATA.sangReq],
+    chieuReq: [...BASE_DATA.chieuReq],
+    matrix: JSON.parse(JSON.stringify(BASE_DATA.matrix)),
+    groups: JSON.parse(JSON.stringify(DEFAULT_GROUPS)),
+    tuaList: JSON.parse(JSON.stringify(DEFAULT_TUA)),
+    tuaAnchorDate: "2027-01-01",
+    autoTuaRotation: true,
+    companionEnabled: false,
+    companionMode: "parallel",
+    currentMonth: 1,
+    currentYear: 2027,
+    currentWeek: 1,
+    cells: {}
+  };
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const s = JSON.parse(raw);
+      if (s && Array.isArray(s.employees) && s.employees.length > 0) return s;
+    }
+  } catch(e) {}
+  return createDefaultState();
+}
+
+let appState = loadState();
+let modalContext = null;
+
+function saveState() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+}
+
+function resetAllData() {
+  if (!requireAuth()) return;
+  if (!confirm('Nạp lại toàn bộ dữ liệu gốc (45 NV, 22 vị trí, 6 nhóm, 6 tua)?')) return;
+  localStorage.removeItem(STORAGE_KEY);
+  appState = createDefaultState();
+  saveState();
+  renderSchedule();
+  toast('Đã nạp lại dữ liệu gốc thành công');
+}
+
+function switchTab(tab, btn) {
+  document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  ['schedule','groups','tua','matrix','stats'].forEach(id => {
+    document.getElementById('view-' + id).classList.toggle('hidden', id !== tab);
+  });
+  if (tab === 'schedule') renderSchedule();
+  if (tab === 'groups') renderGroups();
+  if (tab === 'tua') renderTuaTab();
+  if (tab === 'matrix') renderMatrix();
+  if (tab === 'stats') renderStats('week');
+}
+
+function initHeader() {
+  const sel = document.getElementById('selMonth');
+  sel.innerHTML = '';
+  for (let m = 1; m <= 12; m++) {
+    const opt = document.createElement('option');
+    opt.value = m; opt.textContent = 'Tháng ' + m;
+    if (m === appState.currentMonth) opt.selected = true;
+    sel.appendChild(opt);
+  }
+  sel.onchange = () => { appState.currentMonth = +sel.value; saveState(); renderSchedule(); };
+  const yr = document.getElementById('inpYear');
+  yr.value = appState.currentYear;
+  yr.onchange = () => { appState.currentYear = +yr.value; saveState(); renderSchedule(); };
+}
+
+function weekKey(w) {
+  return `${appState.currentYear}-${String(appState.currentMonth).padStart(2,'0')}-W${w}`;
+}
+
+function getWeekDates(year, month, week) {
+  const firstOfMonth = new Date(year, month - 1, 1);
+  const firstDow = firstOfMonth.getDay(); // 0=CN, 1=T2..6=T7
+  const offsetToMon = (firstDow === 0) ? -6 : (1 - firstDow);
+  const week1Monday = new Date(year, month - 1, 1 + offsetToMon);
+  const start = new Date(week1Monday);
+  start.setDate(week1Monday.getDate() + (week - 1) * 7);
+  const arr = [];
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(start);
+    d.setDate(start.getDate() + i);
+    arr.push(d);
+  }
+  return arr;
+}
+
+function getTuaForDate(dateObj) {
+  const anchor = new Date(appState.tuaAnchorDate || '2027-01-01');
+  const diffDays = Math.floor((dateObj - anchor) / 86400000);
+  const idx = ((diffDays % appState.tuaList.length) + appState.tuaList.length) % appState.tuaList.length;
+  return appState.tuaList[idx];
+}
+
+function renderWeekPills() {
+  const box = document.getElementById('weekPills');
+  box.innerHTML = '<span style="font-size:12px;color:var(--muted);margin-right:4px;">Chọn tuần:</span>';
+  for (let w = 1; w <= 5; w++) {
+    const b = document.createElement('button');
+    b.className = 'pill' + (appState.currentWeek === w ? ' active' : '');
+    b.textContent = 'Tuần ' + w;
+    b.onclick = () => { appState.currentWeek = w; saveState(); renderSchedule(); };
+    box.appendChild(b);
+  }
+}
+
+function getDeptClass(idx) {
+  if (idx === 0) return ['dept-pk', 'PHÒNG KHÁM'];
+  if (idx === 4) return ['dept-sh', 'PHÒNG SINH HÓA'];
+  if (idx === 9) return ['dept-hh', 'PHÒNG HUYẾT HỌC'];
+  if (idx === 17) return ['dept-hc', 'HÀNH CHÁNH'];
+  return null;
+}
+
+function renderSchedule() {
+  renderWeekPills();
+  const wk = weekKey(appState.currentWeek);
+  if (!appState.cells[wk]) appState.cells[wk] = {};
+  const dates = getWeekDates(appState.currentYear, appState.currentMonth, appState.currentWeek);
+  const dayNames = ['Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7', 'Chủ nhật'];
+  document.getElementById('scheduleTitle').textContent =
+    `Tháng ${appState.currentMonth}/${appState.currentYear} — Tuần ${appState.currentWeek} (từ ${dates[0].toLocaleDateString('vi-VN')} đến ${dates[6].toLocaleDateString('vi-VN')})`;
+
+  let html = '<thead><tr><th class="dept-col-head">PHÒNG</th><th>VỊ TRÍ</th><th>ĐỊNH MỨC</th>';
+  dates.forEach((d, i) => {
+    const label = dayNames[d.getDay() === 0 ? 6 : d.getDay() - 1];
+    html += `<th>${label}<br><span style="font-weight:normal;font-size:11px;">${d.getDate()}/${d.getMonth()+1}</span></th>`;
+  });
+  html += '</tr></thead><tbody>';
+
+  // TRUC -> RA TRUC rows
+  html += '<tr class="truc-row"><td class="dept-side dept-truc" rowspan="2">TRỰC</td><td class="pos-name" style="background:var(--truc-bg);">TRỰC</td><td class="mono">—</td>';
+  for (let d = 0; d < 7; d++) {
+    const list = appState.cells[wk][`TRUC_${d}`] || [];
+    html += `<td class="cell-click">${renderFramedCell('TRUC', d, 'TRỰC', list)}</td>`;
+  }
+  html += '</tr>';
+
+  html += '<tr class="ratruc-row"><td class="pos-name" style="background:var(--ratruc-bg);">RA TRỰC</td><td class="mono">—</td>';
+  for (let d = 0; d < 7; d++) {
+    const list = appState.cells[wk][`RATRUC_${d}`] || [];
+    html += `<td class="cell-click">${renderFramedCell('RATRUC', d, 'RA TRỰC', list)}</td>`;
+  }
+  html += '</tr>';
+
+  // Group positions by department so PHÒNG sits on the left with rowspan
+  const deptRanges = [
+    { start: 0, end: 3, cls: 'dept-pk-side', label: 'PHÒNG<br>KHÁM' },
+    { start: 4, end: 8, cls: 'dept-sh-side', label: 'PHÒNG<br>SINH HÓA' },
+    { start: 9, end: 16, cls: 'dept-hh-side', label: 'PHÒNG<br>HUYẾT HỌC' },
+    { start: 17, end: appState.positions.length - 1, cls: 'dept-hc-side', label: 'HÀNH<br>CHÁNH' }
+  ];
+
+  deptRanges.forEach(dr => {
+    const span = Math.max(0, dr.end - dr.start + 1);
+    for (let idx = dr.start; idx <= dr.end && idx < appState.positions.length; idx++) {
+      const pos = appState.positions[idx];
+      const posUpper = pos.toUpperCase();
+      html += '<tr>';
+      if (idx === dr.start) {
+        html += `<td class="dept-side ${dr.cls}" rowspan="${span}">${dr.label}</td>`;
+      }
+      html += `<td class="pos-name">${posUpper}</td><td class="mono">S:${appState.sangReq[idx]||0} / C:${appState.chieuReq[idx]||0}</td>`;
+            for (let d = 0; d < 7; d++) {
+        const list = appState.cells[wk][`${idx}_${d}`] || [];
+        html += `<td class="cell-click">${renderFramedCell(idx, d, posUpper, list)}</td>`;
+      }
+      html += '</tr>';
+    }
+  });
+  document.getElementById('scheduleTable').innerHTML = html + '</tbody>';
+}
+
+function applyTuaToWeek(silent) {
+  if (!silent && !requireAuth()) return;
+  const wk = weekKey(appState.currentWeek);
+  if (!appState.cells[wk]) appState.cells[wk] = {};
+  const dates = getWeekDates(appState.currentYear, appState.currentMonth, appState.currentWeek);
+  for (let d = 0; d < 7; d++) {
+    const tua = getTuaForDate(dates[d]);
+    const prevDate = new Date(dates[d]);
+    prevDate.setDate(prevDate.getDate() - 1);
+    const prevTua = getTuaForDate(prevDate);
+
+    const trucList = [...(tua.members || [])];
+    const raTrucList = [...(prevTua.members || [])];
+    if (appState.companionEnabled) {
+      (tua.companions || []).forEach(c => trucList.push(c + ' (kèm)'));
+      (prevTua.companions || []).forEach(c => raTrucList.push(c + ' (kèm)'));
+    }
+    appState.cells[wk][`TRUC_${d}`] = trucList;
+    appState.cells[wk][`RATRUC_${d}`] = raTrucList;
+  }
+  saveState();
+  renderSchedule();
+  if (!silent) toast('Đã nạp 6 Tua trực & tự động tính RA TRỰC');
+}
+
+function autoScheduleWeek() {
+  if (!requireAuth()) return;
+  const wk = weekKey(appState.currentWeek);
+  appState.cells[wk] = {};
+  if (appState.autoTuaRotation) applyTuaToWeek(true);
+
+  const offGroup = appState.groups.find(g => g.name.toLowerCase().includes('nghỉ dài hạn'));
+  const offSet = new Set(offGroup ? offGroup.members : []);
+  const workCount = {};
+
+  for (let d = 0; d < 7; d++) {
+    const raTrucSet = new Set((appState.cells[wk][`RATRUC_${d}`] || []).map(x => x.replace(' (kèm)', '')));
+    const usedToday = new Set([...offSet, ...raTrucSet]);
+    appState.positions.forEach((pos, idx) => {
+      const need = appState.sangReq[idx] || 0;
+      if (need <= 0) return;
+      const candidates = appState.employees.filter(e =>
+        (appState.matrix[e] || []).includes(idx) && !usedToday.has(e)
+      );
+      candidates.sort((a, b) => (workCount[a] || 0) - (workCount[b] || 0));
+      const chosen = candidates.slice(0, need);
+      chosen.forEach(e => { usedToday.add(e); workCount[e] = (workCount[e] || 0) + 1; });
+      appState.cells[wk][`${idx}_${d}`] = chosen;
+    });
+  }
+  saveState();
+  renderSchedule();
+  toast('Đã xếp xong lịch Tuần ' + appState.currentWeek);
+}
+
+function autoScheduleMonth() {
+  if (!requireAuth()) return;
+  const oldW = appState.currentWeek;
+  for (let w = 1; w <= 5; w++) {
+    appState.currentWeek = w;
+    autoScheduleWeek();
+  }
+  appState.currentWeek = oldW;
+  saveState();
+  renderSchedule();
+  toast('Đã xếp xong lịch cả Tháng ' + appState.currentMonth);
+}
+
+function clearCurrentWeek() {
+  if (!requireAuth()) return;
+  if (!confirm('Xóa toàn bộ phân công trong Tuần ' + appState.currentWeek + '?')) return;
+  appState.cells[weekKey(appState.currentWeek)] = {};
+  saveState();
+  renderSchedule();
+}
+
+function openCellModal(posKey, dayIdx, label) {
+  if (!requireAuth()) return;
+  const wk = weekKey(appState.currentWeek);
+  modalContext = { type: 'cell', wk, key: `${posKey}_${dayIdx}`, posIdx: typeof posKey === 'number' ? posKey : -1 };
+  document.getElementById('modalTitle').textContent = `${label} — Ngày ${dayIdx + 1} của tuần`;
+  document.getElementById('modalSearch').value = '';
+  const current = new Set((appState.cells[wk][modalContext.key] || []).map(x => x.replace(' (kèm)', '')));
+  renderModalItems(current, modalContext.posIdx);
+  document.getElementById('cellModal').classList.remove('hidden');
+}
+
+function openGroupModal(gIdx) {
+  if (!requireAuth()) return;
+  const g = appState.groups[gIdx];
+  modalContext = { type: 'group', gIdx };
+  document.getElementById('modalTitle').textContent = `Chọn thành viên: ${g.name}`;
+  document.getElementById('modalSearch').value = '';
+  renderModalItems(new Set(g.members || []), -1);
+  document.getElementById('cellModal').classList.remove('hidden');
+}
+
+function openTuaModal(tIdx, field) {
+  if (!requireAuth()) return;
+  const t = appState.tuaList[tIdx];
+  modalContext = { type: 'tua', tIdx, field };
+  document.getElementById('modalTitle').textContent = `${t.name} — ${field === 'companions' ? 'Nhóm Trực Kèm' : 'Thành viên chính'}`;
+  document.getElementById('modalSearch').value = '';
+  renderModalItems(new Set(t[field] || []), -1);
+  document.getElementById('cellModal').classList.remove('hidden');
+}
+
+function renderModalItems(selectedSet, skillPosIdx) {
+  const box = document.getElementById('modalList');
+  box.innerHTML = '';
+  appState.employees.forEach(emp => {
+    const can = skillPosIdx >= 0 && (appState.matrix[emp] || []).includes(skillPosIdx);
+    const lbl = document.createElement('label');
+    lbl.className = 'modal-item' + (can ? ' skilled' : '');
+    lbl.dataset.name = emp.toLowerCase();
+    lbl.innerHTML = `<input type="checkbox" value="${emp}" ${selectedSet.has(emp)?'checked':''}> <span>${emp}</span>`;
+    box.appendChild(lbl);
+  });
+}
+
+function filterModalList() {
+  const q = document.getElementById('modalSearch').value.toLowerCase().trim();
+  document.querySelectorAll('#modalList .modal-item').forEach(el => {
+    el.classList.toggle('hidden', q && !el.dataset.name.includes(q));
+  });
+}
+function clearModalChecks() {
+  document.querySelectorAll('#modalList input[type="checkbox"]').forEach(i => i.checked = false);
+}
+function closeModal() {
+  document.getElementById('cellModal').classList.add('hidden');
+  modalContext = null;
+}
+function saveModal() {
+  if (!requireAuth()) return;
+  if (!modalContext) return;
+  const checked = [...document.querySelectorAll('#modalList input:checked')].map(i => i.value);
+  if (modalContext.type === 'cell') {
+    appState.cells[modalContext.wk][modalContext.key] = checked;
+    saveState(); renderSchedule();
+  } else if (modalContext.type === 'group') {
+    appState.groups[modalContext.gIdx].members = checked;
+    saveState(); renderGroups();
+  } else if (modalContext.type === 'tua') {
+    appState.tuaList[modalContext.tIdx][modalContext.field] = checked;
+    saveState(); renderTuaTab();
+  }
+  closeModal();
+  toast('Đã lưu thay đổi');
+}
+
+function renderGroups() {
+  document.getElementById('groupsContainer').innerHTML = appState.groups.map((g, gi) => `
+    <div class="group-box">
+      <div class="group-box-head">
+        <h3>${g.name} (${g.members.length})</h3>
+        <div style="display:flex; gap:4px;">
+          <button class="sm edit-only" onclick="openGroupModal(${gi})">Chọn NV</button>
+          <button class="sm danger edit-only" onclick="deleteGroup(${gi})">Xóa</button>
+        </div>
+      </div>
+      <div>${g.members.length ? g.members.map(m => `<span class="chip">${m}</span>`).join('') : '<span style="color:#94a3b8;font-size:12px;">Chưa có thành viên</span>'}</div>
+    </div>
+  `).join('');
+}
+function addGroup() {
+  if (!requireAuth()) return;
+  const name = document.getElementById('newGroupName').value.trim();
+  if (!name) return;
+  appState.groups.push({ name, members: [] });
+  document.getElementById('newGroupName').value = '';
+  saveState(); renderGroups(); toast('Đã thêm nhóm mới');
+}
+function deleteGroup(gi) {
+  if (!requireAuth()) return;
+  if (!confirm('Xóa nhóm "' + appState.groups[gi].name + '"?')) return;
+  appState.groups.splice(gi, 1);
+  saveState(); renderGroups();
+}
+
+function saveTuaSettings() {
+  appState.tuaAnchorDate = document.getElementById('tuaAnchorDate').value;
+  appState.autoTuaRotation = document.getElementById('chkAutoTuaRotation').checked;
+  appState.companionEnabled = document.getElementById('chkCompanionEnabled').checked;
+  appState.companionMode = document.getElementById('selCompanionMode').value;
+  saveState();
+}
+function renderTuaTab() {
+  document.getElementById('tuaAnchorDate').value = appState.tuaAnchorDate || '2027-01-01';
+  document.getElementById('chkAutoTuaRotation').checked = !!appState.autoTuaRotation;
+  document.getElementById('chkCompanionEnabled').checked = !!appState.companionEnabled;
+  document.getElementById('selCompanionMode').value = appState.companionMode || 'parallel';
+  document.getElementById('tuaContainer').innerHTML = appState.tuaList.map((t, ti) => `
+    <div class="group-box">
+      <div class="group-box-head">
+        <h3>${t.name}</h3>
+        <div style="display:flex; gap:4px;">
+          <button class="sm edit-only" onclick="openTuaModal(${ti}, 'members')">NV chính</button>
+          <button class="sm edit-only" onclick="openTuaModal(${ti}, 'companions')">Trực kèm</button>
+        </div>
+      </div>
+      <div style="margin-bottom:6px;"><small style="color:#64748b;">Chính:</small> ${(t.members||[]).map(m => `<span class="chip">${m}</span>`).join('')}</div>
+      <div><small style="color:#b45309;">Kèm:</small> ${(t.companions||[]).length ? t.companions.map(m => `<span class="chip" style="border-color:#fde68a;background:#fffbeb;">${m}</span>`).join('') : '<span style="color:#94a3b8;font-size:12px;">Không có</span>'}</div>
+    </div>
+  `).join('');
+}
+
+function renameEmployee(oldName, newName) {
+  if (!requireAuth()) { renderMatrix(); return; }
+  newName = newName.trim();
+  if (!newName || newName === oldName) return;
+  if (appState.employees.includes(newName)) { alert('Tên nhân viên đã tồn tại!'); renderMatrix(); return; }
+  const idx = appState.employees.indexOf(oldName);
+  if (idx >= 0) appState.employees[idx] = newName;
+  appState.matrix[newName] = appState.matrix[oldName] || [];
+  delete appState.matrix[oldName];
+  appState.groups.forEach(g => { g.members = g.members.map(m => m === oldName ? newName : m); });
+  appState.tuaList.forEach(t => {
+    t.members = (t.members || []).map(m => m === oldName ? newName : m);
+    t.companions = (t.companions || []).map(m => m === oldName ? newName : m);
+  });
+  Object.values(appState.cells).forEach(wk => {
+    Object.keys(wk).forEach(k => {
+      wk[k] = (wk[k] || []).map(n => {
+        const isKem = n.endsWith(' (kèm)');
+        const base = isKem ? n.replace(' (kèm)', '') : n;
+        return base === oldName ? (isKem ? newName + ' (kèm)' : newName) : n;
+      });
+    });
+  });
+  saveState(); renderMatrix(); toast('Đã đổi tên & đồng bộ toàn hệ thống');
+}
+function addEmployee() {
+  if (!requireAuth()) return;
+  const name = prompt('Nhập họ tên nhân viên mới:');
+  if (!name || !name.trim()) return;
+  const clean = name.trim();
+  if (appState.employees.includes(clean)) { alert('Nhân viên đã tồn tại!'); return; }
+  appState.employees.push(clean);
+  appState.matrix[clean] = [];
+  saveState(); renderMatrix(); toast('Đã thêm nhân viên ' + clean);
+}
+function renderMatrix() {
+  const q = (document.getElementById('searchEmp')?.value || '').toLowerCase().trim();
+  let html = '<thead><tr><th>STT</th><th>Họ và tên (Click để sửa)</th>' + appState.positions.map(p => `<th class="rotate">${p}</th>`).join('') + '</tr></thead><tbody>';
+  appState.employees.forEach((emp, i) => {
+    if (q && !emp.toLowerCase().includes(q)) return;
+    html += `<tr><td>${i+1}</td><td class="emp-edit" contenteditable="true" onblur="renameEmployee('${emp.replace(/'/g,"\\'")}', this.innerText)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}">${emp}</td>`;
+    const skills = appState.matrix[emp] || [];
+    appState.positions.forEach((_, pIdx) => {
+      const has = skills.includes(pIdx);
+      html += `<td class="${has?'matrix-x':'matrix-empty'}" onclick="toggleSkill('${emp.replace(/'/g,"\\'")}', ${pIdx})">${has?'X':'·'}</td>`;
+    });
+    html += '</tr>';
+  });
+  document.getElementById('matrixTable').innerHTML = html + '</tbody>';
+}
+function toggleSkill(emp, pIdx) {
+  if (!requireAuth()) return;
+  if (!appState.matrix[emp]) appState.matrix[emp] = [];
+  const pos = appState.matrix[emp].indexOf(pIdx);
+  if (pos >= 0) appState.matrix[emp].splice(pos, 1); else appState.matrix[emp].push(pIdx);
+  saveState(); renderMatrix();
+}
+
+function renderStats(mode) {
+  const ca = {}, truc = {};
+  appState.employees.forEach(e => { ca[e] = 0; truc[e] = 0; });
+  const keys = mode === 'month'
+    ? [1,2,3,4,5].map(w => weekKey(w))
+    : [weekKey(appState.currentWeek)];
+  keys.forEach(wk => {
+    const obj = appState.cells[wk] || {};
+    Object.keys(obj).forEach(k => {
+      const list = obj[k] || [];
+      if (k.startsWith('TRUC_')) {
+        list.forEach(n => { const b = n.replace(' (kèm)',''); if (truc[b] !== undefined) truc[b]++; });
+      } else if (!k.startsWith('RATRUC_')) {
+        list.forEach(n => { const b = n.replace(' (kèm)',''); if (ca[b] !== undefined) ca[b]++; });
+      }
+    });
+  });
+  let html = `<thead><tr><th>STT</th><th>Nhân viên</th><th>Số ca làm việc (${mode==='month'?'Cả tháng':'Tuần '+appState.currentWeek})</th><th>Số buổi TRỰC</th></tr></thead><tbody>`;
+  appState.employees.forEach((e, i) => {
+    html += `<tr><td>${i+1}</td><td style="text-align:left">${e}</td><td><b>${ca[e]}</b></td><td><b>${truc[e]}</b></td></tr>`;
+  });
+  document.getElementById('statsTable').innerHTML = html + '</tbody>';
+}
+
+function exportPDF() {
+  // Đảm bảo đang ở tab Lịch Tuần / Tháng trước khi xuất PDF
+  const schedView = document.getElementById('view-schedule');
+  if (schedView && schedView.classList.contains('hidden')) {
+    const firstTab = document.querySelector('.tab');
+    switchTab('schedule', firstTab);
+  }
+  const origTitle = document.title;
+  document.title = `Lich-XN-T${appState.currentMonth}-${appState.currentYear}-Tuan${appState.currentWeek}`;
+  window.print();
+  setTimeout(() => { document.title = origTitle; }, 1000);
+}
+
+// ===== 3-LOCATION JSON BACKUP =====
+const BACKUP_TARGETS_KEY = "BM_XN_006_04_BACKUP_TARGETS_V1";
+const backupDirHandles = [null, null, null];
+
+function getDefaultBackupTargets() {
+  return [
+    { enabled: true,  label: "Vị trí 1 (Máy chính / Ổ D)", dirName: "" },
+    { enabled: false, label: "Vị trí 2 (USB / Thư mục dự phòng)", dirName: "" },
+    { enabled: false, label: "Vị trí 3 (OneDrive / Drive / Tải về)", dirName: "" }
+  ];
+}
+
+function loadBackupTargets() {
+  try {
+    const raw = localStorage.getItem(BACKUP_TARGETS_KEY);
+    if (raw) {
+      const arr = JSON.parse(raw);
+      if (Array.isArray(arr) && arr.length === 3) return arr;
+    }
+  } catch (e) {}
+  return getDefaultBackupTargets();
+}
+
+let backupTargets = loadBackupTargets();
+
+function saveBackupTargets() {
+  localStorage.setItem(BACKUP_TARGETS_KEY, JSON.stringify(backupTargets));
+}
+
+function resetBackupTargets() {
+  backupTargets = getDefaultBackupTargets();
+  for (let i = 0; i < 3; i++) backupDirHandles[i] = null;
+  saveBackupTargets();
+  renderBackupSlots();
+  toast('Đã đặt lại 3 vị trí sao lưu');
+}
+
+function exportJSONBackup() {
+  openBackupModal();
+}
+
+function openBackupModal() {
+  renderBackupSlots();
+  document.getElementById('backupModal').classList.remove('hidden');
+}
+
+function closeBackupModal() {
+  document.getElementById('backupModal').classList.add('hidden');
+}
+
+function renderBackupSlots() {
+  const box = document.getElementById('backupSlotsList');
+  if (!box) return;
+  const supportsDir = typeof window.showDirectoryPicker === 'function';
+  box.innerHTML = backupTargets.map((t, i) => `
+    <div style="border:1px solid var(--border); border-radius:8px; padding:10px; background:var(--surface-2); display:flex; flex-direction:column; gap:6px;">
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+        <label style="display:flex; align-items:center; gap:6px; font-weight:700; margin:0; cursor:pointer;">
+          <input type="checkbox" ${t.enabled ? 'checked' : ''} onchange="backupTargets[${i}].enabled=this.checked; saveBackupTargets();">
+          <span>Vị trí ${i + 1}</span>
+        </label>
+        <button type="button" class="sm" onclick="pickBackupFolder(${i})" ${supportsDir ? '' : 'title="Trình duyệt này dùng chế độ tải file xuống"'}>
+          ${supportsDir ? 'Chọn thư mục' : 'Tải xuống'}
+        </button>
+      </div>
+      <input type="text" value="${(t.label || '').replace(/"/g, '&quot;')}" placeholder="Ghi chú vị trí ${i + 1}..." oninput="backupTargets[${i}].label=this.value; saveBackupTargets();">
+      <div class="mono" style="font-size:11.5px;">
+        ${backupDirHandles[i] ? ('Đã chọn thư mục: <b>' + backupDirHandles[i].name + '</b>') : (t.dirName ? ('Thư mục trước: ' + t.dirName + ' (bấm Chọn thư mục để cấp lại quyền)') : 'Chưa gắn thư mục — sẽ tải file qua trình duyệt')}
+      </div>
+    </div>
+  `).join('');
+}
+
+async function pickBackupFolder(idx) {
+  if (typeof window.showDirectoryPicker !== 'function') {
+    downloadJSONBlob(buildBackupPayload(), idx);
+    return;
+  }
+  try {
+    const handle = await window.showDirectoryPicker({ mode: 'readwrite' });
+    backupDirHandles[idx] = handle;
+    backupTargets[idx].enabled = true;
+    backupTargets[idx].dirName = handle.name || ('Thư mục ' + (idx + 1));
+    saveBackupTargets();
+    renderBackupSlots();
+    toast('Đã chọn thư mục cho Vị trí ' + (idx + 1));
+  } catch (err) {
+    if (err && err.name !== 'AbortError') {
+      toast('Không thể chọn thư mục: ' + err.message);
+    }
+  }
+}
+
+function buildBackupPayload() {
+  const payload = {
+    app: "LichLamViecXN_BM_XN_006_04",
+    version: "v10",
+    exportedAt: new Date().toISOString(),
+    data: appState
+  };
+  const d = new Date();
+  const pad = n => String(n).padStart(2, '0');
+  const stamp = `${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}`;
+  return {
+    filename: `Sao-luu-Lich-XN-${stamp}.json`,
+    jsonStr: JSON.stringify(payload, null, 2)
+  };
+}
+
+function downloadJSONBlob(pkg, slotIdx) {
+  const blob = new Blob([pkg.jsonStr], { type: 'application/json;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = (slotIdx !== undefined ? `VT${slotIdx+1}-` : '') + pkg.filename;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+}
+
+async function runMultiLocationBackup() {
+  const activeIndices = [0, 1, 2].filter(i => backupTargets[i] && backupTargets[i].enabled);
+  if (!activeIndices.length) {
+    alert('Vui lòng tick chọn ít nhất 1 trong 3 vị trí sao lưu!');
+    return;
+  }
+  const pkg = buildBackupPayload();
+  let okCount = 0;
+  let fallbackCount = 0;
+
+  for (const i of activeIndices) {
+    const handle = backupDirHandles[i];
+    if (handle && typeof handle.getFileHandle === 'function') {
+      try {
+        const perm = await handle.requestPermission({ mode: 'readwrite' });
+        if (perm !== 'granted') throw new Error('Không được cấp quyền ghi');
+        const fileHandle = await handle.getFileHandle(pkg.filename, { create: true });
+        const writable = await fileHandle.createWritable();
+        await writable.write(pkg.jsonStr);
+        await writable.close();
+        okCount++;
+        continue;
+      } catch (e) {
+        downloadJSONBlob(pkg, i);
+        fallbackCount++;
+      }
+    } else {
+      downloadJSONBlob(pkg, i);
+      fallbackCount++;
+    }
+  }
+
+  closeBackupModal();
+  if (okCount && fallbackCount) {
+    toast(`Đã lưu ${okCount} thư mục & tải xuống ${fallbackCount} file JSON`);
+  } else if (okCount) {
+    toast(`Đã sao lưu JSON vào ${okCount} vị trí thư mục`);
+  } else {
+    toast(`Đã tải xuống ${fallbackCount} file sao lưu JSON`);
+  }
+}
+
+function triggerJSONImport() {
+  const inp = document.getElementById('jsonFileInput');
+  if (!inp) return;
+  inp.value = '';
+  inp.click();
+}
+
+function importJSONFile(event) {
+  const file = event.target.files && event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      const parsed = JSON.parse(e.target.result);
+      const nextState = (parsed && parsed.data && Array.isArray(parsed.data.employees)) ? parsed.data : parsed;
+      if (!nextState || !Array.isArray(nextState.employees) || !Array.isArray(nextState.positions)) {
+        alert('File JSON không đúng định dạng dữ liệu của phần mềm Lịch Làm Việc XN!');
+        return;
+      }
+      if (!confirm('Đồng bộ dữ liệu từ file "' + file.name + '"? Dữ liệu hiện tại trên trình duyệt sẽ được cập nhật theo file này.')) {
+        return;
+      }
+      appState = nextState;
+      saveState();
+      initHeader();
+      renderSchedule();
+      if (!document.getElementById('view-groups').classList.contains('hidden')) renderGroups();
+      if (!document.getElementById('view-tua').classList.contains('hidden')) renderTuaTab();
+      if (!document.getElementById('view-matrix').classList.contains('hidden')) renderMatrix();
+      if (!document.getElementById('view-stats').classList.contains('hidden')) renderStats('week');
+      toast('Đã đồng bộ dữ liệu từ file JSON thành công!');
+    } catch (err) {
+      alert('Không thể đọc file JSON: ' + err.message);
+    }
+  };
+  reader.readAsText(file, 'utf-8');
+}
+
+
+// ===== AUTH & 10-MINUTE AUTO-LOGOUT =====
+const AUTH_ACCOUNTS = {
+  "admin": "123456",
+  "quanly": "123456"
+};
+const AUTH_SESSION_KEY = "BM_XN_006_04_AUTH_SESSION";
+const AUTO_LOGOUT_MS = 10 * 60 * 1000; // 10 minutes
+let isLoggedIn = false;
+let currentUser = "";
+let authExpireAt = 0;
+let authTimerInterval = null;
+
+function requireAuth() {
+  if (!isLoggedIn) {
+    toast('Vui lòng đăng nhập để chỉnh sửa');
+    openLoginModal();
+    return false;
+  }
+  resetAuthTimer();
+  return true;
+}
+
+function updateAuthUI() {
+  document.body.classList.toggle('readonly-mode', !isLoggedIn);
+  const statusEl = document.getElementById('authStatus');
+  const btnLogin = document.getElementById('btnLogin');
+  if (isLoggedIn) {
+    const remSec = Math.max(0, Math.ceil((authExpireAt - Date.now()) / 1000));
+    const mm = String(Math.floor(remSec / 60)).padStart(2, '0');
+    const ss = String(remSec % 60).padStart(2, '0');
+    statusEl.className = 'auth-status logged-in';
+    statusEl.innerHTML = `<span>${currentUser}</span> <span class="auth-timer">${mm}:${ss}</span>`;
+    btnLogin.classList.add('hidden');
+  } else {
+    statusEl.className = 'auth-status';
+    statusEl.textContent = 'Chế độ xem';
+    btnLogin.classList.remove('hidden');
+  }
+}
+
+function startAuthTimer() {
+  if (authTimerInterval) clearInterval(authTimerInterval);
+  authTimerInterval = setInterval(() => {
+    if (!isLoggedIn) return;
+    if (Date.now() >= authExpireAt) {
+      logoutAuth('Hết 10 phút không thao tác — đã tự thoát tài khoản');
+      return;
+    }
+    updateAuthUI();
+  }, 1000);
+}
+
+function resetAuthTimer() {
+  if (!isLoggedIn) return;
+  authExpireAt = Date.now() + AUTO_LOGOUT_MS;
+  sessionStorage.setItem(AUTH_SESSION_KEY, JSON.stringify({ user: currentUser, expireAt: authExpireAt }));
+  updateAuthUI();
+}
+
+function restoreAuthSession() {
+  try {
+    const raw = sessionStorage.getItem(AUTH_SESSION_KEY);
+    if (!raw) return;
+    const s = JSON.parse(raw);
+    if (s && s.user && s.expireAt > Date.now()) {
+      isLoggedIn = true;
+      currentUser = s.user;
+      authExpireAt = s.expireAt;
+      startAuthTimer();
+    } else {
+      sessionStorage.removeItem(AUTH_SESSION_KEY);
+    }
+  } catch(e) {}
+  updateAuthUI();
+}
+
+function openLoginModal() {
+  document.getElementById('loginError').textContent = '';
+  document.getElementById('loginUser').value = 'admin';
+  document.getElementById('loginPass').value = '';
+  document.getElementById('loginModal').classList.remove('hidden');
+  setTimeout(() => document.getElementById('loginPass').focus(), 60);
+}
+
+function closeLoginModal() {
+  document.getElementById('loginModal').classList.add('hidden');
+}
+
+function submitLogin() {
+  const u = document.getElementById('loginUser').value.trim().toLowerCase();
+  const p = document.getElementById('loginPass').value;
+  if (!u || !p) {
+    document.getElementById('loginError').textContent = 'Vui lòng nhập tài khoản và mật khẩu.';
+    return;
+  }
+  if (AUTH_ACCOUNTS[u] && AUTH_ACCOUNTS[u] === p) {
+    isLoggedIn = true;
+    currentUser = u;
+    authExpireAt = Date.now() + AUTO_LOGOUT_MS;
+    sessionStorage.setItem(AUTH_SESSION_KEY, JSON.stringify({ user: currentUser, expireAt: authExpireAt }));
+    closeLoginModal();
+    startAuthTimer();
+    updateAuthUI();
+    renderSchedule();
+    if (!document.getElementById('view-matrix').classList.contains('hidden')) renderMatrix();
+    if (!document.getElementById('view-groups').classList.contains('hidden')) renderGroups();
+    if (!document.getElementById('view-tua').classList.contains('hidden')) renderTuaTab();
+    toast('Đăng nhập thành công — có quyền chỉnh sửa (10 phút)');
+  } else {
+    document.getElementById('loginError').textContent = 'Sai tài khoản hoặc mật khẩu!';
+  }
+}
+
+function saveAllAndLogout() {
+  if (!isLoggedIn) return;
+  saveState();
+  logoutAuth('Đã lưu tổng toàn bộ thay đổi và thoát tài khoản');
+}
+
+function logoutAuth(msg) {
+  isLoggedIn = false;
+  currentUser = "";
+  authExpireAt = 0;
+  sessionStorage.removeItem(AUTH_SESSION_KEY);
+  if (authTimerInterval) { clearInterval(authTimerInterval); authTimerInterval = null; }
+  closeModal();
+  updateAuthUI();
+  renderSchedule();
+  if (!document.getElementById('view-matrix').classList.contains('hidden')) renderMatrix();
+  if (!document.getElementById('view-groups').classList.contains('hidden')) renderGroups();
+  if (!document.getElementById('view-tua').classList.contains('hidden')) renderTuaTab();
+  if (msg) toast(msg);
+}
+
+['click','keydown','input','change'].forEach(evt => {
+  document.addEventListener(evt, () => {
+    if (isLoggedIn) resetAuthTimer();
+  }, { passive: true });
+});
+
+
+// ===== FRAMED EMPLOYEE CHIPS & SMART REPLACEMENT MODAL =====
+let replaceContext = null;
+
+function escJsStr(s) {
+  return String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+}
+
+function renderFramedCell(posKey, dayIdx, label, list) {
+  const keyArg = typeof posKey === 'string' ? `'${escJsStr(posKey)}'` : posKey;
+  const labelEsc = escJsStr(label);
+  const itemsHtml = (list || []).map((rawName, i) => {
+    const rawEsc = escJsStr(rawName);
+    return `<div class="emp-frame" onclick="event.stopPropagation(); openReplaceModal(${keyArg}, ${dayIdx}, '${labelEsc}', ${i}, '${rawEsc}')" title="Click để thay thế hoặc cho nghỉ">${shortName(rawName)}</div>`;
+  }).join('');
+  return `<div class="chip-list">${itemsHtml}<button type="button" class="cell-add-btn" onclick="event.stopPropagation(); openCellModal(${keyArg}, ${dayIdx}, '${labelEsc}')">+ Chọn/Sửa</button></div>`;
+}
+
+function getWorkCountInWeek(wk) {
+  const count = {};
+  const obj = appState.cells[wk] || {};
+  Object.keys(obj).forEach(k => {
+    if (k.startsWith('RATRUC_')) return;
+    (obj[k] || []).forEach(n => {
+      const base = n.replace(' (kèm)', '');
+      count[base] = (count[base] || 0) + 1;
+    });
+  });
+  return count;
+}
+
+function getBusySetForDay(wk, dayIdx) {
+  const busy = new Set();
+  const obj = appState.cells[wk] || {};
+  Object.keys(obj).forEach(k => {
+    if (k.endsWith('_' + dayIdx)) {
+      (obj[k] || []).forEach(n => busy.add(n.replace(' (kèm)', '')));
+    }
+  });
+  const offGroup = appState.groups.find(g => g.name.toLowerCase().includes('nghỉ dài hạn'));
+  if (offGroup) (offGroup.members || []).forEach(m => busy.add(m));
+  return busy;
+}
+
+function openReplaceModal(posKey, dayIdx, label, itemIndex, rawName) {
+  if (!requireAuth()) return;
+  const wk = weekKey(appState.currentWeek);
+  const isKem = rawName.endsWith(' (kèm)');
+  const currentBase = rawName.replace(' (kèm)', '');
+  const posIdx = typeof posKey === 'number' ? posKey : -1;
+
+  replaceContext = { wk, key: `${posKey}_${dayIdx}`, posIdx, dayIdx, label, itemIndex, rawName, isKem, currentBase };
+  document.getElementById('replaceTitle').textContent = `Thay thế: ${currentBase}`;
+  document.getElementById('replaceSubtitle').textContent = `${label} — Ngày ${dayIdx + 1} của Tuần ${appState.currentWeek}`;
+  document.getElementById('replaceSearch').value = '';
+  renderReplaceLists();
+  document.getElementById('replaceModal').classList.remove('hidden');
+}
+
+function closeReplaceModal() {
+  document.getElementById('replaceModal').classList.add('hidden');
+  replaceContext = null;
+}
+
+function renderReplaceLists() {
+  if (!replaceContext) return;
+  const { wk, posIdx, dayIdx, currentBase } = replaceContext;
+  const q = (document.getElementById('replaceSearch').value || '').toLowerCase().trim();
+  const busy = getBusySetForDay(wk, dayIdx);
+  const workCount = getWorkCountInWeek(wk);
+
+  const pool = appState.employees.filter(emp => emp !== currentBase && !busy.has(emp));
+
+  let suggested = [];
+  if (posIdx >= 0) {
+    suggested = pool.filter(emp => (appState.matrix[emp] || []).includes(posIdx));
+    suggested.sort((a, b) => (workCount[a] || 0) - (workCount[b] || 0) || a.localeCompare(b, 'vi'));
+    suggested = suggested.slice(0, 6);
+  } else {
+    suggested = [...pool].sort((a, b) => (workCount[a] || 0) - (workCount[b] || 0) || a.localeCompare(b, 'vi')).slice(0, 6);
+  }
+
+  const suggestSet = new Set(suggested);
+  document.getElementById('suggestCount').textContent = `${suggested.length} người`;
+
+  const suggestBox = document.getElementById('replaceSuggestList');
+  suggestBox.innerHTML = suggested.length
+    ? suggested.map(emp => `
+        <button type="button" class="replace-btn suggest" onclick="applyReplacement('${escJsStr(emp)}')">
+          <span>${emp}</span>
+          <span class="replace-meta">Đúng kỹ năng • ${workCount[emp] || 0} ca/tuần</span>
+        </button>
+      `).join('')
+    : '<div style="font-size:12px;color:var(--muted);">Không có gợi ý rảnh ca phù hợp</div>';
+
+  const others = pool
+    .filter(emp => !suggestSet.has(emp))
+    .filter(emp => !q || emp.toLowerCase().includes(q))
+    .sort((a, b) => (workCount[a] || 0) - (workCount[b] || 0) || a.localeCompare(b, 'vi'));
+
+  const otherBox = document.getElementById('replaceOtherList');
+  otherBox.innerHTML = others.length
+    ? others.map(emp => {
+        const hasSkill = posIdx >= 0 && (appState.matrix[emp] || []).includes(posIdx);
+        return `
+          <button type="button" class="replace-btn" onclick="applyReplacement('${escJsStr(emp)}')">
+            <span>${emp}</span>
+            <span class="replace-meta">${hasSkill ? 'Có kỹ năng' : 'Chưa đánh dấu X'} • ${workCount[emp] || 0} ca/tuần</span>
+          </button>
+        `;
+      }).join('')
+    : '<div style="font-size:12px;color:var(--muted);">Không có nhân viên phù hợp</div>';
+}
+
+function applyReplacement(newEmp) {
+  if (!requireAuth() || !replaceContext) return;
+  const { wk, key, itemIndex, isKem } = replaceContext;
+  const list = appState.cells[wk][key] || [];
+  const finalName = isKem ? newEmp + ' (kèm)' : newEmp;
+  if (itemIndex >= 0 && itemIndex < list.length) {
+    list[itemIndex] = finalName;
+  } else {
+    list.push(finalName);
+  }
+  appState.cells[wk][key] = list;
+  saveState();
+  closeReplaceModal();
+  renderSchedule();
+  toast('Đã thay thế bằng ' + newEmp);
+}
+
+function offTargetEmployee() {
+  if (!requireAuth() || !replaceContext) return;
+  const { wk, key, itemIndex, currentBase } = replaceContext;
+  const list = appState.cells[wk][key] || [];
+  if (itemIndex >= 0 && itemIndex < list.length) {
+    list.splice(itemIndex, 1);
+  }
+  appState.cells[wk][key] = list;
+  saveState();
+  closeReplaceModal();
+  renderSchedule();
+  toast('Đã cho nghỉ / xóa ' + currentBase + ' khỏi vị trí');
+}
+
+
+// ===== VERCEL CLOUD SYNC (UPSTASH REDIS) =====
+async function syncScheduleFromCloud() {
+  try {
+    const r = await fetch('/api/schedule');
+    const j = await r.json();
+    if (j.ok && j.state && Array.isArray(j.state.employees)) {
+      appState = j.state;
+      saveState();
+      initHeader();
+      renderSchedule();
+      toast('Đã tải lịch làm việc mới nhất từ máy chủ Vercel');
+    } else {
+      toast('Chưa có lịch trên máy chủ — đang dùng dữ liệu hiện tại');
+    }
+  } catch (e) {
+    toast('Không kết nối được máy chủ Web: ' + e.message);
+  }
+}
+
+async function pushScheduleToCloud() {
+  if (!requireAuth()) return;
+  try {
+    const r = await fetch('/api/schedule', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ state: appState })
+    });
+    const j = await r.json();
+    if (j.ok) toast('Đã đồng bộ lịch làm việc lên Vercel (rev ' + j.rev + ')');
+    else toast('Lỗi đồng bộ: ' + (j.message || 'Không rõ'));
+  } catch (e) {
+    toast('Lỗi kết nối máy chủ Web: ' + e.message);
+  }
+}
+
+
+let leaveBalances = {};
+let leaveRequestsCache = [];
+
+function ensureBalanceMap() {
+  (appState.employees || []).forEach(emp => {
+    if (!leaveBalances[emp]) leaveBalances[emp] = { phep: 12, bu: 0 };
+  });
+}
+
+async function loadLeaveBalancesFromCloud() {
+  try {
+    const r = await fetch('/api/leaves');
+    const j = await r.json();
+    if (j.ok && j.data) {
+      leaveBalances = Object.assign({}, leaveBalances, j.data.balances || {});
+      leaveRequestsCache = j.data.requests || [];
+      ensureBalanceMap();
+      renderBalancesTab();
+      toast('Đã tải số ngày phép & ngày bù từ máy chủ');
+    }
+  } catch (e) {
+    toast('Lỗi tải ngày phép/bù: ' + e.message);
+  }
+}
+
+async function saveLeaveBalancesToCloud() {
+  if (!requireAuth()) return;
+  const pass = prompt('Xác nhận mật khẩu admin / người xếp lịch để lưu ngày phép & bù:', '123456') || '123456';
+  try {
+    const r = await fetch('/api/leaves', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'set_balances', balances: leaveBalances, password: pass })
+    });
+    const j = await r.json();
+    if (j.ok) {
+      leaveBalances = (j.data && j.data.balances) || leaveBalances;
+      renderBalancesTab();
+      toast('Đã lưu & đồng bộ ngày phép / ngày bù lên Web');
+    } else {
+      alert(j.message || 'Lỗi lưu');
+    }
+  } catch (e) {
+    alert('Lỗi kết nối: ' + e.message);
+  }
+}
+
+function renderBalancesTab() {
+  ensureBalanceMap();
+  const tbl = document.getElementById('balancesTable');
+  if (!tbl) return;
+  let html = '<thead><tr><th>STT</th><th style="text-align:left">Nhân viên</th><th>Ngày phép còn lại</th><th>Ngày bù còn lại</th></tr></thead><tbody>';
+  appState.employees.forEach((emp, i) => {
+    const b = leaveBalances[emp] || { phep: 12, bu: 0 };
+    const esc = emp.replace(/'/g, "\\'");
+    html += `<tr>
+      <td>${i + 1}</td>
+      <td style="text-align:left;font-weight:600;">${emp}</td>
+      <td><input type="number" step="0.5" value="${b.phep}" style="width:90px;text-align:center;" onchange="leaveBalances['${esc}'].phep=parseFloat(this.value)||0;"></td>
+      <td><input type="number" step="0.5" value="${b.bu}" style="width:90px;text-align:center;" onchange="leaveBalances['${esc}'].bu=parseFloat(this.value)||0;"></td>
+    </tr>`;
+  });
+  tbl.innerHTML = html + '</tbody>';
+}
+
+const _origSwitchTab = switchTab;
+switchTab = function(tab, btn) {
+  document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  ['schedule','groups','tua','matrix','stats','balances'].forEach(id => {
+    const el = document.getElementById('view-' + id);
+    if (el) el.classList.toggle('hidden', id !== tab);
+  });
+  if (tab === 'schedule') renderSchedule();
+  if (tab === 'groups') renderGroups();
+  if (tab === 'tua') renderTuaTab();
+  if (tab === 'matrix') renderMatrix();
+  if (tab === 'stats') renderStats('week');
+  if (tab === 'balances') { loadLeaveBalancesFromCloud(); renderBalancesTab(); }
+};
+
+
+let cloudHolidays = [];
+let cloudCompCredits = {};
+let cloudAuditLogs = [];
+let cloudAccounts = { admin: { pass: "123456", isAdmin: true, perms: { edit_schedule:true, manage_balances:true, approve_leave:true, delete_leave:true, manage_accounts:true } } };
+let histSubMode = 'emp';
+
+const _origLoadBal = loadLeaveBalancesFromCloud;
+loadLeaveBalancesFromCloud = async function() {
+  try {
+    const r = await fetch('/api/leaves');
+    const j = await r.json();
+    if (j.ok && j.data) {
+      leaveBalances = Object.assign({}, leaveBalances, j.data.balances || {});
+      leaveRequestsCache = j.data.requests || [];
+      cloudHolidays = Array.isArray(j.data.holidays) ? j.data.holidays : [];
+      cloudCompCredits = j.data.compCredits || {};
+      cloudAuditLogs = Array.isArray(j.data.auditLogs) ? j.data.auditLogs : [];
+      if (j.data.accounts) cloudAccounts = j.data.accounts;
+      ensureBalanceMap();
+      renderBalancesTab();
+      renderCompTab();
+      renderHistoryTab();
+      renderAccountsTab();
+      toast('Đã đồng bộ dữ liệu từ máy chủ');
+    }
+  } catch (e) {
+    toast('Lỗi đồng bộ: ' + e.message);
+  }
+};
+
+function renderCompTab() {
+  const holBox = document.getElementById('holChips');
+  if (!holBox) return;
+  holBox.innerHTML = cloudHolidays.map((h, i) =>
+    `<span style="background:#fef3c7;color:#92400e;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:600;">${h.date}: ${h.name} <a href="#" style="color:#dc2626;text-decoration:none;margin-left:4px;" onclick="removeHolidayCloud(${i});return false;">×</a></span>`
+  ).join('');
+  const holSet = new Set(cloudHolidays.map(h => h.date));
+  const y = +(document.getElementById('inpYear')?.value || 2027);
+  const m = +(document.getElementById('selMonth')?.value || 1);
+  let html = '<thead><tr><th>Ngày</th><th>Loại</th><th style="text-align:left">Nhân viên trực (+1 bù từng người)</th></tr></thead><tbody>';
+  for (let w = 1; w <= 4; w++) {
+    const dates = getWeekDates(y, m, w);
+    const wk = `${y}-${String(m).padStart(2,'0')}-W${w}`;
+    dates.forEach((d, di) => {
+      const ds = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+      if (d.getDay() === 6 || holSet.has(ds)) {
+        const crew = (appState.grid && appState.grid[wk] && appState.grid[wk][`TRUC_${di}`]) || [];
+        const chips = crew.length ? crew.map(emp => {
+          const done = !!(cloudCompCredits[ds] && cloudCompCredits[ds][emp]);
+          const bu = (leaveBalances[emp] && leaveBalances[emp].bu) || 0;
+          const esc = emp.replace(/'/g, "\\'");
+          return `<span style="display:inline-flex;align-items:center;gap:4px;border:1px solid #cbd5e1;border-radius:6px;padding:2px 6px;margin:2px;background:#fff;">${emp} (${bu} bù) <button class="sm ${done?'':'primary'}" onclick="toggleCompCreditCloud('${ds}','${esc}')">${done?'Hoàn tác -1':'+1 bù'}</button></span>`;
+        }).join('') : '<span style="color:#64748b;">Chưa xếp lịch trực</span>';
+        html += `<tr><td><b>${ds}</b></td><td>${d.getDay()===6?'Thứ 7':'Ngày lễ'}</td><td style="text-align:left;">${chips}</td></tr>`;
+      }
+    });
+  }
+  const tbl = document.getElementById('compCreditsTable');
+  if (tbl) tbl.innerHTML = html + '</tbody>';
+}
+
+async function addHolidayCloud() {
+  const date = document.getElementById('holDateInp').value;
+  const name = (document.getElementById('holNameInp').value || '').trim() || 'Ngày lễ';
+  if (!date) return alert('Chọn ngày lễ!');
+  const pass = prompt('Xác nhận mật khẩu:', '123456') || '123456';
+  const next = [...cloudHolidays, { date, name }];
+  const r = await fetch('/api/leaves', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ action:'save_holidays', holidays: next, password: pass }) });
+  const j = await r.json();
+  if (j.ok) { cloudHolidays = j.data.holidays; renderCompTab(); toast('Đã thêm ngày lễ'); } else alert(j.message);
+}
+
+async function removeHolidayCloud(idx) {
+  const pass = prompt('Xác nhận mật khẩu để xóa ngày lễ:', '123456') || '123456';
+  const next = cloudHolidays.filter((_, i) => i !== idx);
+  const r = await fetch('/api/leaves', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ action:'save_holidays', holidays: next, password: pass }) });
+  const j = await r.json();
+  if (j.ok) { cloudHolidays = j.data.holidays; renderCompTab(); toast('Đã xóa ngày lễ'); } else alert(j.message);
+}
+
+async function toggleCompCreditCloud(ds, emp) {
+  const pass = prompt('Xác nhận mật khẩu:', '123456') || '123456';
+  const r = await fetch('/api/leaves', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ action:'toggle_comp_credit', date: ds, employee: emp, password: pass }) });
+  const j = await r.json();
+  if (j.ok && j.data) {
+    cloudCompCredits = j.data.compCredits || {};
+    leaveBalances = j.data.balances || leaveBalances;
+    renderCompTab();
+    renderBalancesTab();
+    toast('Đã cập nhật ngày bù cho ' + emp);
+  } else alert(j.message || 'Lỗi');
+}
+
+function setHistSubMode(m) {
+  histSubMode = m;
+  document.getElementById('btnHModeEmp')?.classList.toggle('primary', m === 'emp');
+  document.getElementById('btnHModeAudit')?.classList.toggle('primary', m === 'audit');
+  document.getElementById('histEmpBar')?.classList.toggle('hidden', m !== 'emp');
+  renderHistoryTab();
+}
+
+function renderHistoryTab() {
+  const tbl = document.getElementById('histMainTable');
+  if (!tbl) return;
+  if (histSubMode === 'audit') {
+    tbl.innerHTML = '<thead><tr><th>Thời gian</th><th>Tài khoản</th><th>Phân hệ</th><th>Hành động</th><th style="text-align:left">Chi tiết</th></tr></thead><tbody>' +
+      (cloudAuditLogs.length ? cloudAuditLogs.map(l => `<tr><td>${l.time}</td><td><b>${l.actor}</b></td><td>${l.mod}</td><td>${l.action}</td><td style="text-align:left">${l.detail}</td></tr>`).join('') : '<tr><td colspan="5">Chưa có nhật ký</td></tr>') + '</tbody>';
+    return;
+  }
+  const sel = document.getElementById('histEmpSel');
+  if (sel && !sel.options.length) {
+    sel.innerHTML = '<option value="">-- Tất cả NV --</option>' + (appState.employees || []).map(e => `<option value="${e}">${e}</option>`).join('');
+  }
+  const filterEmp = sel ? sel.value : '';
+  const rows = [];
+  (leaveRequestsCache || []).forEach(lv => {
+    if (filterEmp && lv.employee !== filterEmp) return;
+    const b = leaveBalances[lv.employee] || { phep: 12, bu: 0 };
+    rows.push({ name: lv.employee, pos: 'Nghỉ: ' + lv.leaveType, date: lv.leaveDate || lv.weekKey, approver: lv.approvedBy || 'Chờ duyệt', bal: `Phép ${b.phep} / Bù ${b.bu}` });
+  });
+  tbl.innerHTML = '<thead><tr><th>STT</th><th>Tên</th><th>Vị trí / Nghỉ</th><th>Ngày</th><th>Người duyệt</th><th>Phép / Bù</th></tr></thead><tbody>' +
+    (rows.length ? rows.map((r, i) => `<tr><td>${i+1}</td><td><b>${r.name}</b></td><td>${r.pos}</td><td>${r.date}</td><td>${r.approver}</td><td>${r.bal}</td></tr>`).join('') : '<tr><td colspan="6">Chưa có dữ liệu nghỉ</td></tr>') + '</tbody>';
+}
+
+async function clearAuditCloud() {
+  const pass = prompt('Nhập mật khẩu admin để xóa nhật ký:', '') || '';
+  const r = await fetch('/api/leaves', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ action:'clear_audit', password: pass }) });
+  const j = await r.json();
+  if (j.ok && j.data) { cloudAuditLogs = j.data.auditLogs || []; renderHistoryTab(); toast('Đã xóa nhật ký'); } else alert(j.message);
+}
+
+function renderAccountsTab() {
+  const tbl = document.getElementById('accManageTable');
+  if (!tbl) return;
+  let h = '<thead><tr><th>Tài khoản</th><th>Vai trò / Quyền</th><th>Thao tác</th></tr></thead><tbody>';
+  Object.entries(cloudAccounts || {}).forEach(([u, acc]) => {
+    const perms = acc.isAdmin ? 'Super Admin (toàn quyền)' : Object.keys(acc.perms||{}).filter(k=>acc.perms[k]).join(', ');
+    h += `<tr><td><b>${u}</b></td><td>${perms}</td><td>
+      <button class="sm" style="background:#d97706;color:#fff;border:none;border-radius:6px;padding:4px 8px;cursor:pointer;font-weight:600;margin-right:4px;" onclick="openChangePassFor('${u}')">Đổi mật khẩu</button>
+      ${u==='admin'?'':`<button class="sm danger" onclick="deleteAccCloud('${u}')">Xóa</button>`}
+    </td></tr>`;
+  });
+  tbl.innerHTML = h + '</tbody>';
+}
+
+async function createAccCloud() {
+  const u = (document.getElementById('newAccUser').value || '').trim();
+  const p = (document.getElementById('newAccPass').value || '').trim();
+  if (!u || !p) return alert('Nhập đủ tài khoản và mật khẩu!');
+  const adminPass = prompt('Nhập mật khẩu admin để xác nhận tạo:', '123456') || '';
+  const next = Object.assign({}, cloudAccounts);
+  next[u] = { pass: p, isAdmin: false, perms: { edit_schedule:true, manage_balances:true, approve_leave:true, delete_leave:true } };
+  const r = await fetch('/api/leaves', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ action:'save_accounts', accounts: next, password: adminPass }) });
+  const j = await r.json();
+  if (j.ok && j.data) { cloudAccounts = j.data.accounts; renderAccountsTab(); toast('Đã tạo tài khoản ' + u); } else alert(j.message);
+}
+
+async function deleteAccCloud(u) {
+  const adminPass = prompt('Nhập mật khẩu admin để xóa tài khoản ' + u + ':', '') || '';
+  const next = Object.assign({}, cloudAccounts);
+  delete next[u];
+  const r = await fetch('/api/leaves', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ action:'save_accounts', accounts: next, password: adminPass }) });
+  const j = await r.json();
+  if (j.ok && j.data) { cloudAccounts = j.data.accounts; renderAccountsTab(); toast('Đã xóa ' + u); } else alert(j.message);
+}
+
+// Extend switchTab to support the 3 new tabs
+switchTab = function(tab, btn) {
+  document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  ['schedule','groups','tua','matrix','stats','balances','comp','history','accounts'].forEach(id => {
+    const el = document.getElementById('view-' + id);
+    if (el) el.classList.toggle('hidden', id !== tab);
+  });
+  if (tab === 'schedule') renderSchedule();
+  if (tab === 'groups') renderGroups();
+  if (tab === 'tua') renderTuaTab();
+  if (tab === 'matrix') renderMatrix();
+  if (tab === 'stats') renderStats('week');
+  if (tab === 'balances') { loadLeaveBalancesFromCloud(); renderBalancesTab(); }
+  if (tab === 'comp') { loadLeaveBalancesFromCloud(); renderCompTab(); }
+  if (tab === 'history') { loadLeaveBalancesFromCloud(); renderHistoryTab(); }
+  if (tab === 'accounts') { loadLeaveBalancesFromCloud(); renderAccountsTab(); }
+};
+
+restoreAuthSession();
+initHeader();
+(function ensureInitialSchedule() {
+  const wk = weekKey(appState.currentWeek);
+  const hasAny = appState.cells && appState.cells[wk] && Object.keys(appState.cells[wk]).length > 0;
+  if (!hasAny) {
+    isLoggedIn = true; autoScheduleWeek(); isLoggedIn = false;
+  } else {
+    renderSchedule();
+  }
+})();
+</script>
+
+<script id="guestMinimalScript">
+(function initGuestMinimalMode() {
+  function getSession() {
+    try {
+      const raw = sessionStorage.getItem('BM_XN_006_04_AUTH_SESSION');
+      if (!raw) return null;
+      const s = JSON.parse(raw);
+      if (s && s.user && (!s.expireAt || s.expireAt > Date.now())) return s;
+    } catch (e) {}
+    return null;
+  }
+
+  function ensureGuestLoginBtn() {
+    const topbar = document.querySelector('.topbar');
+    if (!topbar) return;
+    if (!document.getElementById('btnGuestLogin')) {
+      const btn = document.createElement('button');
+      btn.id = 'btnGuestLogin';
+      btn.className = 'primary';
+      btn.textContent = 'Đăng nhập';
+      btn.style.cssText = 'background:#0f766e;color:#fff;border:none;border-radius:8px;padding:8px 16px;font-weight:700;cursor:pointer;';
+      btn.onclick = function() {
+        if (typeof openLoginModal === 'function') {
+          openLoginModal();
+        } else {
+          const u = prompt('Tài khoản:', 'admin');
+          const p = prompt('Mật khẩu:', '');
+          if (u === 'admin' && p === '123456') {
+            sessionStorage.setItem('BM_XN_006_04_AUTH_SESSION', JSON.stringify({ user: 'admin', expireAt: Date.now() + 3600000 }));
+            applyGuestMode();
+            location.reload();
+          } else if (u !== null) {
+            alert('Sai tài khoản hoặc mật khẩu!');
+          }
+        }
+      };
+      topbar.appendChild(btn);
+    }
+  }
+
+  function applyGuestMode() {
+    ensureGuestLoginBtn();
+    const s = getSession();
+    const btnGuest = document.getElementById('btnGuestLogin');
+    if (s) {
+      document.body.classList.remove('guest-mode');
+      if (btnGuest) btnGuest.style.display = 'none';
+    } else {
+      document.body.classList.add('guest-mode');
+      if (btnGuest) btnGuest.style.display = 'inline-block';
+      ['groups','tua','matrix','stats','balances','comp','history','accounts'].forEach(id => {
+        const el = document.getElementById('view-' + id);
+        if (el) el.classList.add('hidden');
+      });
+      const sched = document.getElementById('view-schedule');
+      if (sched) sched.classList.remove('hidden');
+    }
+  }
+
+  const _origRestore = window.restoreAuthSession;
+  if (typeof _origRestore === 'function') {
+    window.restoreAuthSession = function() {
+      _origRestore.apply(this, arguments);
+      applyGuestMode();
+    };
+  }
+
+  document.addEventListener('DOMContentLoaded', applyGuestMode);
+  setTimeout(applyGuestMode, 100);
+  setInterval(applyGuestMode, 1000);
+})();
+</script>
+
+
+<script id="strictStatsAndAuthScript">
+(function enforceStrictStatsAndAuth() {
+  function lockStatsAlways() {
+    const statsView = document.getElementById('view-stats');
+    if (!statsView) return;
+    if (!statsView.querySelector('.readonly-stats-banner')) {
+      const b = document.createElement('div');
+      b.className = 'readonly-stats-banner';
+      b.textContent = '🔒 Thống kê công là dữ liệu tổng hợp tự động — CHỈ XEM, không được chỉnh sửa dù ở bất kỳ tài khoản nào (kể cả admin).';
+      statsView.insertBefore(b, statsView.firstChild);
+    }
+    statsView.querySelectorAll('input, select, textarea').forEach(el => {
+      el.setAttribute('disabled', 'disabled');
+      el.setAttribute('readonly', 'readonly');
+    });
+    statsView.querySelectorAll('[contenteditable="true"]').forEach(el => {
+      el.setAttribute('contenteditable', 'false');
+    });
+  }
+
+  function hasValidSession() {
+    try {
+      const raw = sessionStorage.getItem('BM_XN_006_04_AUTH_SESSION');
+      if (!raw) return false;
+      const s = JSON.parse(raw);
+      return !!(s && s.user && (!s.expireAt || s.expireAt > Date.now()));
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function lockEditControlsForGuest() {
+    const loggedIn = hasValidSession();
+    const editViews = ['view-groups', 'view-tua', 'view-matrix', 'view-balances'];
+    editViews.forEach(vid => {
+      const el = document.getElementById(vid);
+      if (!el) return;
+      el.querySelectorAll('input, select, textarea, button.edit-only').forEach(ctrl => {
+        if (!loggedIn) {
+          ctrl.setAttribute('disabled', 'disabled');
+          ctrl.dataset.guestLocked = '1';
+        } else if (ctrl.dataset.guestLocked === '1') {
+          ctrl.removeAttribute('disabled');
+          delete ctrl.dataset.guestLocked;
+        }
+      });
+    });
+  }
+
+  // Intercept saveLeaveBalancesToCloud to enforce login
+  const origSaveBal = window.saveLeaveBalancesToCloud;
+  if (typeof origSaveBal === 'function') {
+    window.saveLeaveBalancesToCloud = function() {
+      if (!hasValidSession()) {
+        alert('Bạn phải đăng nhập tài khoản mới được chỉnh sửa Ngày phép & Ngày bù!');
+        return;
+      }
+      return origSaveBal.apply(this, arguments);
+    };
+  }
+
+  function runAllGuards() {
+    lockStatsAlways();
+    lockEditControlsForGuest();
+  }
+
+  document.addEventListener('DOMContentLoaded', runAllGuards);
+  setTimeout(runAllGuards, 150);
+  setInterval(runAllGuards, 1000);
+})();
+</script>
+
+
+<div id="adminPassModal" style="position:fixed;inset:0;background:rgba(15,23,42,.5);display:none;align-items:center;justify-content:center;z-index:9999;">
+  <div style="background:#fff;border-radius:12px;width:min(400px,92vw);padding:20px;box-shadow:0 20px 40px rgba(0,0,0,.25);font-family:'Segoe UI',system-ui,sans-serif;">
+    <h3 style="margin:0 0 12px;color:#0f766e;">Đổi mật khẩu tài khoản</h3>
+    <div style="margin-bottom:8px;">
+      <label style="font-size:12.5px;font-weight:600;display:block;margin-bottom:4px;">Tài khoản</label>
+      <select id="cpUserSel" style="width:100%;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:14px;">
+        <option value="admin">admin</option>
+      </select>
+    </div>
+    <div style="margin-bottom:8px;">
+      <label style="font-size:12.5px;font-weight:600;display:block;margin-bottom:4px;">Mật khẩu hiện tại</label>
+      <input id="cpOldInp" type="password" placeholder="Nhập mật khẩu hiện tại" style="width:100%;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:14px;">
+    </div>
+    <div style="margin-bottom:8px;">
+      <label style="font-size:12.5px;font-weight:600;display:block;margin-bottom:4px;">Mật khẩu mới</label>
+      <input id="cpNewInp" type="password" placeholder="Nhập mật khẩu mới" style="width:100%;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:14px;">
+    </div>
+    <div style="margin-bottom:12px;">
+      <label style="font-size:12.5px;font-weight:600;display:block;margin-bottom:4px;">Nhập lại mật khẩu mới</label>
+      <input id="cpConfirmInp" type="password" placeholder="Xác nhận mật khẩu mới" style="width:100%;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:14px;">
+    </div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;">
+      <button type="button" onclick="document.getElementById('adminPassModal').style.display='none'" style="padding:8px 14px;border-radius:8px;border:1px solid #cbd5e1;background:#f8fafc;cursor:pointer;font-weight:600;">Hủy</button>
+      <button type="button" onclick="submitAdminChangePass()" style="padding:8px 14px;border-radius:8px;border:none;background:#0f766e;color:#fff;cursor:pointer;font-weight:700;">Lưu mật khẩu</button>
+    </div>
+  </div>
+</div>
+
+<script id="adminChangePassScript">
+(function initAdminChangePass() {
+  function injectBtn() {
+    const bar = document.getElementById('portalSwitchBar') || document.querySelector('.topbar');
+    if (!bar || document.getElementById('btnOpenChangePass')) return;
+    const b = document.createElement('button');
+    b.id = 'btnOpenChangePass';
+    b.className = 'edit-only';
+    b.textContent = 'Đổi mật khẩu';
+    b.style.cssText = 'background:#d97706;color:#fff;border:none;border-radius:6px;padding:4px 10px;font-weight:700;cursor:pointer;font-size:12.5px;';
+    b.onclick = openAdminChangePass;
+    bar.appendChild(b);
+  }
+
+  
+  window.openChangePassFor = function(username) {
+    const sel = document.getElementById('cpUserSel');
+    if (sel) {
+      const list = (typeof cloudAccounts === 'object' && cloudAccounts) ? Object.keys(cloudAccounts) : ['admin'];
+      sel.innerHTML = list.map(u => `<option value="${u}">${u}</option>`).join('');
+      sel.value = username || 'admin';
+    }
+    document.getElementById('cpOldInp').value = '';
+    document.getElementById('cpNewInp').value = '';
+    document.getElementById('cpConfirmInp').value = '';
+    document.getElementById('adminPassModal').style.display = 'flex';
+  };
+
+  window.openAdminChangePass = async function() {
+    const sel = document.getElementById('cpUserSel');
+    if (sel) {
+      const list = (typeof cloudAccounts === 'object' && cloudAccounts) ? Object.keys(cloudAccounts) : ['admin'];
+      sel.innerHTML = list.map(u => `<option value="${u}">${u}</option>`).join('');
+      sel.value = 'admin';
+    }
+    document.getElementById('cpOldInp').value = '';
+    document.getElementById('cpNewInp').value = '';
+    document.getElementById('cpConfirmInp').value = '';
+    document.getElementById('adminPassModal').style.display = 'flex';
+  };
+
+  window.submitAdminChangePass = async function() {
+    const targetUser = (document.getElementById('cpUserSel').value || 'admin').trim();
+    const oldPass = document.getElementById('cpOldInp').value || '';
+    const newPass = (document.getElementById('cpNewInp').value || '').trim();
+    const confirmPass = (document.getElementById('cpConfirmInp').value || '').trim();
+    if (!oldPass) { alert('Vui lòng nhập mật khẩu hiện tại!'); return; }
+    if (!newPass) { alert('Vui lòng nhập mật khẩu mới!'); return; }
+    if (newPass !== confirmPass) { alert('Mật khẩu mới nhập lại không khớp!'); return; }
+    try {
+      const rGet = await fetch('/api/leaves');
+      const jGet = await rGet.json();
+      const accounts = (jGet && jGet.data && jGet.data.accounts) ? jGet.data.accounts : { admin: { pass: oldPass, isAdmin: true, perms: { edit_schedule:true, manage_balances:true, approve_leave:true, delete_leave:true, manage_accounts:true } } };
+      if (!accounts[targetUser]) { alert('Không tìm thấy tài khoản!'); return; }
+      const next = Object.assign({}, accounts);
+      next[targetUser] = Object.assign({}, next[targetUser], { pass: newPass });
+      const rSave = await fetch('/api/leaves', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'save_accounts', user: 'admin', password: oldPass, accounts: next })
+      });
+      const jSave = await rSave.json();
+      if (!jSave.ok) { alert(jSave.message || 'Mật khẩu hiện tại không đúng hoặc không đủ quyền!'); return; }
+      if (typeof cloudAccounts === 'object') cloudAccounts = jSave.data.accounts || next;
+      document.getElementById('adminPassModal').style.display = 'none';
+      alert('Đã đổi mật khẩu tài khoản "' + targetUser + '" thành công!');
+    } catch (e) {
+      alert('Lỗi kết nối máy chủ: ' + e.message);
+    }
+  };
+
+  document.addEventListener('DOMContentLoaded', injectBtn);
+  setTimeout(injectBtn, 200);
+})();
+</script>
+
+
+<script id="nbSplitRuleScript">
+(function enhanceNhanBenhSplit() {
+  function applySplitLabels() {
+    const table = document.querySelector('#view-schedule table');
+    if (!table) return;
+    const viewSched = document.getElementById('view-schedule');
+    if (false && viewSched && !viewSched.querySelector('.nb-split-banner')) {
+      const banner = document.createElement('div');
+      banner.className = 'nb-split-banner';
+      banner.textContent = 'PHÒNG NHẬN BỆNH: Chia 2 nhóm — CHÍNH (2 người, làm nguyên ngày) | PHỤ (2 người, làm buổi sáng, chiều chuyển qua vị trí khác).';
+      table.parentNode.insertBefore(banner, table);
+    }
+    table.querySelectorAll('td, th').forEach(cell => {
+      const txt = (cell.textContent || '').trim();
+      if (/^nhận bệnh$/i.test(txt) && !cell.dataset.nbExpanded) {
+        cell.dataset.nbExpanded = '1';
+        cell.innerHTML = '<div><b>NHẬN BỆNH — CHÍNH</b> <span style="font-size:11px;color:#3730a3;">(2 NV • nguyên ngày)</span></div>' +
+          '<div style="margin-top:3px;border-top:1px dashed #c7d2fe;padding-top:3px;"><b>NHẬN BỆNH — PHỤ</b> <span style="font-size:11px;color:#4338ca;">(2 NV • sáng NB, chiều vị trí khác)</span></div>';
+      }
+    });
+  }
+
+  // Enforce 2-person cap warning on NHẬN BỆNH — CHÍNH / PHỤ in modal if present
+  const origSave = window.saveCellModal;
+  if (typeof origSave === 'function') {
+    window.saveCellModal = function() {
+      const title = (document.getElementById('cellModalTitle')?.textContent || '').toUpperCase();
+      const checked = document.querySelectorAll('#cellModalList input:checked');
+      if ((title.includes('NHẬN BỆNH — CHÍNH') || title.includes('NHẬN BỆNH — PHỤ')) && checked.length > 2) {
+        alert('Mỗi nhóm NHẬN BỆNH (CHÍNH / PHỤ) tối đa 2 nhân viên!');
+        return;
+      }
+      return origSave.apply(this, arguments);
+    };
+  }
+
+  document.addEventListener('DOMContentLoaded', applySplitLabels);
+  setTimeout(applySplitLabels, 200);
+  setInterval(applySplitLabels, 1500);
+})();
+</script>
+
+
+
+
+
+<script id="cleanUpperPositionsScript">
+(function cleanUpperPositions() {
+  function run() {
+    const viewSched = document.getElementById('view-schedule');
+    if (!viewSched) return;
+    viewSched.querySelectorAll('td.pos-name, td.dept-side').forEach(td => {
+      if (td.closest('#schedLeaveTable')) return;
+      const orig = td.textContent || '';
+      const cleaned = orig.replace(/\([^)]*\)/g, '').replace(/\s+/g, ' ').trim().toUpperCase();
+      if (cleaned && cleaned !== orig.trim()) {
+        td.textContent = cleaned;
+      }
+    });
+  }
+  document.addEventListener('DOMContentLoaded', run);
+  setTimeout(run, 300);
+  setInterval(run, 2000);
+})();
+</script>
+
+
+<script id="scheduleLeaveSectionScript">
+(function initMergedScheduleLeaveRows() {
+  const LEAVE_ROWS = [
+    { key: "Nghỉ phép sáng chiều", label: "NGHỈ PHÉP SÁNG CHIỀU", mode: "leave" },
+    { key: "Nghỉ phép chiều", label: "NGHỈ PHÉP CHIỀU", mode: "leave" },
+    { key: "Nghỉ sáng phép chiều bù", label: "NGHỈ SÁNG PHÉP CHIỀU BÙ", mode: "leave" },
+    { key: "Nghỉ chiều bù", label: "NGHỈ CHIỀU BÙ", mode: "leave" },
+    { key: "NGHI_DAI_HAN", label: "NGHỈ DÀI HẠN", mode: "group" },
+    { key: "DI_HOC", label: "ĐI HỌC", mode: "sched" },
+    { key: "CONG_TAC", label: "CÔNG TÁC", mode: "sched" }
+  ];
+  let _cachedLeaves = [];
+
+  function isoOf(d) {
+    return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  }
+
+  function hasValidSession() {
+    try {
+      const raw = sessionStorage.getItem('BM_XN_006_04_AUTH_SESSION');
+      if (!raw) return false;
+      const s = JSON.parse(raw);
+      return !!(s && s.user && (!s.expireAt || s.expireAt > Date.now()));
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function getLongLeaveMembers() {
+    const out = [];
+    const st = window.appState;
+    if (!st || !st.groups) return out;
+    if (Array.isArray(st.groups)) {
+      st.groups.forEach(g => {
+        const name = String((g && (g.name || g.title || g.id)) || '').toLowerCase();
+        if (name.includes('dài hạn') || name.includes('dai han')) {
+          const members = g.members || g.employees || g.list || [];
+          if (Array.isArray(members)) members.forEach(m => { if (m && !out.includes(m)) out.push(m); });
+        }
+      });
+    } else if (typeof st.groups === 'object') {
+      Object.entries(st.groups).forEach(([k, v]) => {
+        if (String(k).toLowerCase().includes('dài hạn') || String(k).toLowerCase().includes('dai han')) {
+          if (Array.isArray(v)) v.forEach(m => { if (m && !out.includes(m)) out.push(m); });
+        }
+      });
+    }
+    return out;
+  }
+
+  window.editMergedLeaveCell = function(rowKey, wk, dayIdx, label) {
+    if (!hasValidSession()) {
+      alert('Bạn phải đăng nhập tài khoản xếp lịch mới được xếp ' + label + '!');
+      return;
+    }
+    if (!window.appState) return;
+    if (!window.appState.cells) window.appState.cells = {};
+    if (!window.appState.cells[wk]) window.appState.cells[wk] = {};
+    const ck = `${rowKey}_${dayIdx}`;
+    const cur = Array.isArray(window.appState.cells[wk][ck]) ? window.appState.cells[wk][ck] : [];
+    const nextStr = prompt(`${label} — Ngày thứ ${dayIdx + 2}\nNhập tên nhân viên (cách nhau bằng dấu phẩy):`, cur.join(', '));
+    if (nextStr === null) return;
+    window.appState.cells[wk][ck] = nextStr.split(',').map(s => s.trim()).filter(Boolean);
+    if (typeof window.saveState === 'function') window.saveState();
+    else if (typeof window.persistState === 'function') window.persistState();
+    appendLeaveRows();
+  };
+
+  function appendLeaveRows() {
+    const tbl = document.getElementById('scheduleTable');
+    if (!tbl) return;
+    const tbody = tbl.querySelector('tbody');
+    if (!tbody) return;
+    // Remove previously injected NGHỈ rows to avoid duplicates
+    tbody.querySelectorAll('tr.nghi-row').forEach(tr => tr.remove());
+    // Also remove any orphaned #schedLeaveSection
+    const oldSec = document.getElementById('schedLeaveSection');
+    if (oldSec) oldSec.remove();
+
+    const st = window.appState || {};
+    const y = +(st.currentYear || document.getElementById('inpYear')?.value || 2027);
+    const m = +(st.currentMonth || document.getElementById('selMonth')?.value || 1);
+    const w = +(st.currentWeek || 1);
+    const wk = (typeof window.weekKey === 'function') ? window.weekKey(w) : `${y}-${String(m).padStart(2,'0')}-W${w}`;
+    const dates = (typeof window.getWeekDates === 'function') ? window.getWeekDates(y, m, w) : [];
+    const longLeaveList = getLongLeaveMembers();
+    const loggedIn = hasValidSession();
+
+    LEAVE_ROWS.forEach((row, idx) => {
+      const tr = document.createElement('tr');
+      tr.className = 'nghi-row';
+      let html = '';
+      if (idx === 0) {
+        html += `<td class="dept-side dept-nghi" rowspan="${LEAVE_ROWS.length}">NGHỈ</td>`;
+      }
+      html += `<td class="pos-name">${row.label}</td>`;
+      html += `<td class="mono" style="text-align:center;">—</td>`;
+      for (let di = 0; di < 7; di++) {
+        const d = dates[di];
+        if (row.mode === 'leave') {
+          const ds = d ? isoOf(d) : '';
+          const list = ds ? _cachedLeaves.filter(lv => (lv.leaveDate === ds || lv.date === ds) && (lv.leaveType === row.key || lv.type === row.key)) : [];
+          const chips = list.map(lv => {
+            const stCls = lv.status || 'pending';
+            return `<span class="lv-chip ${stCls}">${lv.employee}</span>`;
+          }).join('');
+          html += `<td class="nghi-cell">${chips}</td>`;
+        } else if (row.mode === 'group') {
+          const chips = longLeaveList.map(emp => `<span class="lv-chip group">${emp}</span>`).join('');
+          html += `<td class="nghi-cell">${chips}</td>`;
+        } else {
+          const ck = `${row.key}_${di}`;
+          const list = (st.cells && st.cells[wk] && Array.isArray(st.cells[wk][ck])) ? st.cells[wk][ck] : [];
+          const chips = list.map(emp => `<span class="lv-chip sched">${emp}</span>`).join('');
+          const clickAttr = loggedIn
+            ? `style="cursor:pointer;" onclick="editMergedLeaveCell('${row.key}','${wk}',${di},'${row.label}')"`
+            : '';
+          html += `<td class="nghi-cell" ${clickAttr}>${chips}</td>`;
+        }
+      }
+      tr.innerHTML = html;
+      tbody.appendChild(tr);
+    });
+  }
+
+  async function refreshLeaves() {
+    try {
+      const r = await fetch('/api/leaves');
+      const j = await r.json();
+      if (j && j.ok && j.data && Array.isArray(j.data.requests)) {
+        _cachedLeaves = j.data.requests;
+      }
+    } catch (e) {}
+    appendLeaveRows();
+  }
+
+  document.addEventListener('DOMContentLoaded', refreshLeaves);
+  setTimeout(refreshLeaves, 250);
+  setInterval(appendLeaveRows, 1000);
+  setInterval(refreshLeaves, 30000);
+})();
+</script>
+
+
+<div id="accJsonBackupBar" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px;padding:8px 10px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;">
+  <strong style="font-size:12.5px;color:#0f172a;">Sao lưu / Khôi phục Tài khoản (JSON):</strong>
+  <button type="button" class="sm primary" onclick="exportAccountsJson()">Xuất JSON tài khoản</button>
+  <label class="sm" style="background:#fff;border:1px solid #cbd5e1;border-radius:6px;padding:4px 9px;cursor:pointer;font-weight:600;">
+    Nhập JSON tài khoản
+    <input type="file" id="accJsonFileInput" accept="application/json,.json" style="display:none;" onchange="importAccountsJson(this)">
+  </label>
+</div>
+
+<script id="accountsJsonBackupScript">
+(function initAccountsJsonBackup() {
+  function injectBar() {
+    const viewAcc = document.getElementById('view-accounts');
+    if (!viewAcc || document.getElementById('accJsonBackupBar')) return;
+    const tbl = document.getElementById('accManageTable');
+    if (tbl && tbl.parentNode) {
+      const wrap = document.createElement('div');
+      wrap.innerHTML = document.getElementById('accJsonBackupBar').outerHTML;
+      tbl.parentNode.insertBefore(wrap.firstElementChild, tbl);
+    }
+  }
+
+  window.exportAccountsJson = async function() {
+    try {
+      let accounts = (typeof cloudAccounts === 'object' && cloudAccounts) ? cloudAccounts : null;
+      if (!accounts) {
+        const r = await fetch('/api/leaves');
+        const j = await r.json();
+        accounts = (j && j.data && j.data.accounts) || {};
+      }
+      const payload = {
+        schema: 'BVCT_XN_ACCOUNTS_BACKUP_V1',
+        exportedAt: new Date().toISOString(),
+        accounts: accounts
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const stamp = new Date().toISOString().slice(0, 10);
+      a.href = url;
+      a.download = `tai-khoan-xn-${stamp}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      if (typeof toast === 'function') toast('Đã xuất file JSON tài khoản');
+    } catch (e) {
+      alert('Lỗi xuất JSON tài khoản: ' + e.message);
+    }
+  };
+
+  window.importAccountsJson = async function(inputEl) {
+    const file = inputEl && inputEl.files && inputEl.files[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text);
+      const nextAccounts = (parsed && parsed.accounts && typeof parsed.accounts === 'object') ? parsed.accounts : parsed;
+      if (!nextAccounts || typeof nextAccounts !== 'object' || !nextAccounts.admin) {
+        alert('File JSON không hợp lệ (thiếu tài khoản admin)!');
+        inputEl.value = '';
+        return;
+      }
+      const adminPass = prompt('Nhập mật khẩu admin hiện tại để lưu khôi phục tài khoản lên máy chủ:', '') || '';
+      if (!adminPass) { inputEl.value = ''; return; }
+      const r = await fetch('/api/leaves', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'save_accounts', user: 'admin', password: adminPass, accounts: nextAccounts })
+      });
+      const j = await r.json();
+      if (!j.ok) {
+        alert(j.message || 'Khôi phục tài khoản thất bại!');
+        inputEl.value = '';
+        return;
+      }
+      if (typeof cloudAccounts === 'object') cloudAccounts = j.data.accounts || nextAccounts;
+      if (typeof renderAccountsTab === 'function') renderAccountsTab();
+      alert('Đã khôi phục danh sách tài khoản từ file JSON và đồng bộ lên máy chủ!');
+    } catch (e) {
+      alert('Lỗi đọc file JSON: ' + e.message);
+    } finally {
+      inputEl.value = '';
+    }
+  };
+
+  // Also include accounts inside any full JSON backup export if present
+  const origExport = window.exportFullJson || window.exportBackupJson;
+  if (typeof origExport === 'function') {
+    window.exportFullJson = function() {
+      if (typeof cloudAccounts === 'object' && window.appState) {
+        window.appState.accounts = cloudAccounts;
+      }
+      return origExport.apply(this, arguments);
+    };
+  }
+
+  document.addEventListener('DOMContentLoaded', injectBar);
+  setTimeout(injectBar, 250);
+  setInterval(injectBar, 1500);
+})();
+</script>
+
+
+<script id="seedWeek1DocxScript">
+(function seedWeek1FromDocx() {
+  const W1_KEY = '2027-01-W1';
+  const W1_DATA = {"TRUC_0": ["Vinh", "Anh", "My", "Nhi"], "TRUC_1": ["Huệ", "Hằng", "Thoa.L", "Thiện"], "TRUC_2": ["Vi", "Trúc", "Mơ", "Vương", "B.Ngọc"], "TRUC_3": ["Giao", "Huấn", "H.Nhiên", "Chinh"], "TRUC_4": ["Quang", "Ngoan", "Đang", "Nguyên"], "TRUC_5": ["Oanh", "Yến", "An", "N.Phúc"], "TRUC_6": ["Vinh", "Anh", "My", "Nhi"], "RA_TRUC_0": ["Oanh", "Yến", "An", "N.Phúc"], "RA_TRUC_1": ["Vinh", "Anh", "My", "Nhi"], "RA_TRUC_2": ["Huệ", "Hằng", "Thoa.L", "Thiện"], "RA_TRUC_3": ["Vi", "Trúc", "Mơ", "Vương", "B.Ngọc"], "RA_TRUC_4": ["Giao", "Huấn", "H.Nhiên", "Chinh"], "RA_TRUC_5": ["DV: tua Vi"], "RA_TRUC_6": [], "NB_CHINH_0": ["T.Anh", "Vương"], "NB_CHINH_1": ["Huấn", "M.Ngọc"], "NB_CHINH_2": ["Nguyên", "H.Phúc"], "NB_CHINH_3": ["Trinh", "T.Anh"], "NB_CHINH_4": ["N.Phúc", "Nghĩa"], "NB_CHINH_5": [], "NB_CHINH_6": [], "NB_PHU_0": ["Hương"], "NB_PHU_1": ["Nguyên", "Liên"], "NB_PHU_2": ["T.Anh", "Oanh"], "NB_PHU_3": ["Hương", "Liên"], "NB_PHU_4": ["Mơ", "Liên"], "NB_PHU_5": [], "NB_PHU_6": [], "BAM_DUONG_0": ["Vi"], "BAM_DUONG_1": ["H.Nhiên"], "BAM_DUONG_2": ["Ngoan"], "BAM_DUONG_3": ["N.Phúc"], "BAM_DUONG_4": ["T.Anh"], "BAM_DUONG_5": [], "BAM_DUONG_6": [], "IN_KQ_0": ["Ng.Trú"], "IN_KQ_1": ["Huệ", "Hằng"], "IN_KQ_2": ["Vương", "H.Phúc"], "IN_KQ_3": ["Vinh", "Hương"], "IN_KQ_4": ["Thiện", "H.Phúc"], "IN_KQ_5": ["Thiện", "Huệ"], "IN_KQ_6": [], "NHAN_MAU_CHIEU_0": ["Vi", "Hương"], "NHAN_MAU_CHIEU_1": ["Nguyên", "H.Phúc"], "NHAN_MAU_CHIEU_2": ["T.Anh", "Hương"], "NHAN_MAU_CHIEU_3": ["Thiện", "Liên"], "NHAN_MAU_CHIEU_4": ["T.Anh", "Thiện"], "NHAN_MAU_CHIEU_5": [], "NHAN_MAU_CHIEU_6": [], "SHPT_0": ["Hân", "Lang", "C.Nhiên"], "SHPT_1": ["Hân", "Lang", "C.Nhiên"], "SHPT_2": ["Hân", "Lang", "C.Nhiên"], "SHPT_3": ["Lang", "Hân", "C.Nhiên"], "SHPT_4": ["Lang", "Hân", "C.Nhiên"], "SHPT_5": [], "SHPT_6": [], "GIUN_0": ["Đang"], "GIUN_1": ["Đang"], "GIUN_2": ["Đang"], "GIUN_3": ["Đang"], "GIUN_4": ["Trinh"], "GIUN_5": [], "GIUN_6": [], "SH_TRUC_0": ["My/H.Phúc", "Anh"], "SH_TRUC_1": ["Thoa.L", "Thiện"], "SH_TRUC_2": ["Vương", "Trúc/B.Ngọc"], "SH_TRUC_3": ["Giao", "Chinh/M.Ngọc"], "SH_TRUC_4": ["Đang", "Quang"], "SH_TRUC_5": [], "SH_TRUC_6": [], "SH_LY_TAM_0": ["Huấn", "Nghĩa"], "SH_LY_TAM_1": ["Nghĩa", "Oanh"], "SH_LY_TAM_2": ["M.Ngọc", "Thảo"], "SH_LY_TAM_3": ["Hằng", "Quang"], "SH_LY_TAM_4": ["Hằng", "San"], "SH_LY_TAM_5": [], "SH_LY_TAM_6": [], "SH_MD_0": ["M.Ngọc"], "SH_MD_1": ["Hương"], "SH_MD_2": ["Quang"], "SH_MD_3": ["Nghĩa"], "SH_MD_4": ["M.Ngọc"], "SH_MD_5": [], "SH_MD_6": [], "QC_0": ["Giao"], "QC_1": ["Vi"], "QC_2": ["Huấn"], "QC_3": ["Vinh"], "QC_4": ["Vinh"], "QC_5": [], "QC_6": [], "SH_LUU_MAU_0": ["Huấn"], "SH_LUU_MAU_1": ["Nghĩa"], "SH_LUU_MAU_2": ["M.Ngọc"], "SH_LUU_MAU_3": ["Hằng"], "SH_LUU_MAU_4": ["Hằng"], "SH_LUU_MAU_5": [], "SH_LUU_MAU_6": [], "CONG_SO_0": ["San"], "CONG_SO_1": ["San", "Thảo"], "CONG_SO_2": ["San", "Thảo"], "CONG_SO_3": ["Thảo"], "CONG_SO_4": ["Thảo", "San"], "CONG_SO_5": [], "CONG_SO_6": [], "HH_TRUC_0": ["Vinh", "Nhi"], "HH_TRUC_1": ["Huệ", "Hằng"], "HH_TRUC_2": ["Vi", "Mơ"], "HH_TRUC_3": ["H.Nhiên", "Huấn"], "HH_TRUC_4": ["Ngoan/Hương", "Nguyên"], "HH_TRUC_5": [], "HH_TRUC_6": [], "HH_CHAY_MAU_0": ["Nguyên"], "HH_CHAY_MAU_1": ["N.Phúc"], "HH_CHAY_MAU_2": ["Nghĩa"], "HH_CHAY_MAU_3": ["Huệ", "M.Ngọc"], "HH_CHAY_MAU_4": ["H.Phúc"], "HH_CHAY_MAU_5": [], "HH_CHAY_MAU_6": [], "HH_PHAT_MAU_0": ["H.Phúc"], "HH_PHAT_MAU_1": ["Liên"], "HH_PHAT_MAU_2": ["Liên"], "HH_PHAT_MAU_3": ["Hương"], "HH_PHAT_MAU_4": ["Hương"], "HH_PHAT_MAU_5": [], "HH_PHAT_MAU_6": [], "HH_NUOC_TIEU_0": ["B.Ngọc", "Nghĩa"], "HH_NUOC_TIEU_1": ["Giao"], "HH_NUOC_TIEU_2": ["N.Phúc"], "HH_NUOC_TIEU_3": ["Nguyên"], "HH_NUOC_TIEU_4": ["Yến"], "HH_NUOC_TIEU_5": [], "HH_NUOC_TIEU_6": [], "HH_GUI_MAU_0": ["Liên"], "HH_GUI_MAU_1": ["T.Anh"], "HH_GUI_MAU_2": ["Trinh"], "HH_GUI_MAU_3": ["San"], "HH_GUI_MAU_4": ["B.Ngọc"], "HH_GUI_MAU_5": [], "HH_GUI_MAU_6": [], "HH_DOC_LAME_0": ["Huệ"], "HH_DOC_LAME_1": ["Oanh"], "HH_DOC_LAME_2": ["Giao"], "HH_DOC_LAME_3": ["Huệ"], "HH_DOC_LAME_4": ["Huệ"], "HH_DOC_LAME_5": [], "HH_DOC_LAME_6": [], "HH_LUU_MAU_0": ["Nguyên"], "HH_LUU_MAU_1": ["N.Phúc"], "HH_LUU_MAU_2": ["Nghĩa"], "HH_LUU_MAU_3": ["M.Ngọc"], "HH_LUU_MAU_4": ["H.Phúc"], "HH_LUU_MAU_5": [], "HH_LUU_MAU_6": [], "KHO_VT_HC_0": ["Chí", "B.Ngọc"], "KHO_VT_HC_1": ["B.Ngọc"], "KHO_VT_HC_2": ["X.Anh"], "KHO_VT_HC_3": ["X.Anh"], "KHO_VT_HC_4": ["X.Anh"], "KHO_VT_HC_5": [], "KHO_VT_HC_6": [], "HANH_CHINH_0": ["Hiển", "Mai", "Minh"], "HANH_CHINH_1": ["Hiển", "Minh", "Chí"], "HANH_CHINH_2": ["Hiển", "Minh", "Chí"], "HANH_CHINH_3": ["Hiển", "Minh", "Chí", "Mai"], "HANH_CHINH_4": ["Hiển", "Minh", "Chí", "Mai", "Mơ"], "HANH_CHINH_5": [], "HANH_CHINH_6": [], "QLCL_0": ["Quang"], "QLCL_1": ["Vương", "Quang", "Ngoan", "H.Nhiên"], "QLCL_2": ["Vi", "Nhi", "Vinh", "H.Nhiên", "Ngoan", "Giao"], "QLCL_3": ["Oanh", "Ngoan", "Quang", "Nhi"], "QLCL_4": ["Oanh", "Vi", "Nhi", "Chăm"], "QLCL_5": [], "QLCL_6": [], "VS_0": ["Trúc", "Ngoan", "Chinh"], "VS_1": ["Trúc", "Chinh", "An"], "VS_2": ["An", "Chinh", "Trúc"], "VS_3": ["Chinh", "An", "Thoa.L"], "VS_4": ["An", "Thoa.L", "Ngoan"], "VS_5": [], "VS_6": [], "DI_HOC_0": [], "DI_HOC_1": [], "DI_HOC_2": ["My"], "DI_HOC_3": ["My"], "DI_HOC_4": ["My"], "DI_HOC_5": [], "DI_HOC_6": [], "CONG_TAC_0": ["Diệp", "Trang"], "CONG_TAC_1": ["Diệp", "Trang"], "CONG_TAC_2": ["Diệp", "Trang"], "CONG_TAC_3": ["Diệp", "Trang"], "CONG_TAC_4": ["Diệp", "Trang"], "CONG_TAC_5": [], "CONG_TAC_6": []};
+
+  function applySeed(force) {
+    if (!window.appState) return;
+    window.appState.currentYear = 2027;
+    window.appState.currentMonth = 1;
+    window.appState.currentWeek = 1;
+    if (!window.appState.cells) window.appState.cells = {};
+    const existing = window.appState.cells[W1_KEY];
+    const isEmpty = !existing || Object.keys(existing).length === 0;
+    if (force || isEmpty) {
+      window.appState.cells[W1_KEY] = JSON.parse(JSON.stringify(W1_DATA));
+      if (typeof window.renderSchedule === 'function') window.renderSchedule();
+      if (typeof window.saveState === 'function') window.saveState();
+    }
+  }
+
+  window.seedWeek1DocxNow = function() {
+    applySeed(true);
+    alert('Đã nạp sẵn dữ liệu Tuần 1 (04/01/2027 - 10/01/2027) theo file Word!');
+  };
+
+  document.addEventListener('DOMContentLoaded', () => setTimeout(() => applySeed(false), 200));
+  setTimeout(() => applySeed(false), 800);
+})();
+</script>
+
+
+<style id="v213Style">
+#v213ControlBar {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-left: 8px;
+}
+.v213-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #eff6ff;
+  border: 1px solid #93c5fd;
+  color: #1e3a8a;
+  padding: 5px 10px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.v213-toggle input { width: 15px; height: 15px; accent-color: #0f766e; cursor: pointer; }
+.v213-btn-sync {
+  background: #0f766e;
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  padding: 6px 12px;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.v213-neg-bal {
+  color: #b91c1c !important;
+  font-weight: 800 !important;
+}
+</style>
+
+<script id="v213LogicScript">
+(function initV213() {
+  // ===== 1. MỐC TUẦN 1 = 04/01/2027 – 10/01/2027 (hiển thị đúng 4 tuần) =====
+  const ANCHOR_MON = new Date(2027, 0, 4); // Monday 04/01/2027
+
+  window.getWeekDatesFromAnchor = function(globalWeekNum) {
+    const w = Math.max(1, parseInt(globalWeekNum, 10) || 1);
+    const start = new Date(ANCHOR_MON.getTime());
+    start.setDate(ANCHOR_MON.getDate() + (w - 1) * 7);
+    const dates = [];
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(start.getTime());
+      d.setDate(start.getDate() + i);
+      dates.push(d);
+    }
+    return dates;
+  };
+
+  // Override global getWeekDates so Tuần 1 is ALWAYS 04/01-10/01/2027, Tuần 2 is 11/01-17/01, Tuần 5 is 01/02-07/02, Tuần 6 is 08/02-14/02...
+  const _origGetWeekDates = window.getWeekDates;
+  window.getWeekDates = function(year, month, week) {
+    if (year === 2027 && month === 1 && week >= 1) {
+      return window.getWeekDatesFromAnchor(week);
+    }
+    // For other months, compute Monday of Tuần 1 anchored to 04/01/2027 cycle
+    const first = new Date(year, month - 1, 1);
+    const diffDays = Math.floor((first - ANCHOR_MON) / 86400000);
+    const baseW = Math.floor(diffDays / 7) + 1;
+    return window.getWeekDatesFromAnchor(baseW + (week - 1));
+  };
+
+  // Always keep 4 visible week pills
+  window.V213_VISIBLE_WEEKS = 4;
+
+  // ===== 2. NÚT GẠT "XẾP LỊCH TỰ ĐỘNG" =====
+  const AUTO_KEY = 'BM_XN_006_04_AUTO_SCHED';
+  function getAutoEnabled() {
+    return localStorage.getItem(AUTO_KEY) === '1';
+  }
+  function setAutoEnabled(val) {
+    localStorage.setItem(AUTO_KEY, val ? '1' : '0');
+    window.autoScheduleEnabled = !!val;
+    if (val && typeof window.runAutoScheduleIfEnabled === 'function') {
+      window.runAutoScheduleIfEnabled();
+    }
+  }
+
+  // ===== 3. CHO PHÉP TÍNH ÂM NGÀY BÙ =====
+  window.ALLOW_NEGATIVE_COMP_LEAVE = true;
+  function highlightNegativeBalances() {
+    document.querySelectorAll('#view-balances td, #view-balances input').forEach(el => {
+      const v = parseFloat((el.value !== undefined ? el.value : el.textContent || '').replace(',', '.'));
+      if (!isNaN(v) && v < 0) el.classList.add('v213-neg-bal');
+      else el.classList.remove('v213-neg-bal');
+    });
+  }
+
+  // ===== 4. ĐỒNG BỘ CHUNG 1 FILE JSON (TẤT CẢ MODULE) + TỰ ĐỘNG 1 TIẾNG/LẦN =====
+  window.buildUnifiedBackupJson = async function() {
+    let leavesData = {};
+    try {
+      const r = await fetch('/api/leaves');
+      const j = await r.json();
+      if (j && j.ok && j.data) leavesData = j.data;
+    } catch (e) {}
+
+    return {
+      schema: 'BVCT_XN_UNIFIED_BACKUP_V213',
+      exportedAt: new Date().toISOString(),
+      autoScheduleEnabled: getAutoEnabled(),
+      allowNegativeCompLeave: true,
+      weekAnchor: '2027-01-04',
+      // Lịch tuần/tháng, quản lý nhóm, tua trực & trực kèm, ma trận, thống kê công
+      scheduleState: window.appState || {},
+      // Tài khoản, lịch sử, ngày được bù, ngày phép & bù, đơn xin nghỉ
+      accounts: leavesData.accounts || (typeof cloudAccounts === 'object' ? cloudAccounts : {}),
+      leaveRequests: leavesData.requests || [],
+      leaveBalances: leavesData.balances || {},
+      compDays: leavesData.compDays || leavesData.holidays || [],
+      history: leavesData.history || leavesData.auditLog || []
+    };
+  };
+
+  window.syncAndDownloadUnifiedJson = async function(silent) {
+    try {
+      const payload = await window.buildUnifiedBackupJson();
+      // Sync schedule state to cloud if API available
+      try {
+        await fetch('/api/schedule', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ state: payload.scheduleState, unifiedMeta: { autoScheduleEnabled: payload.autoScheduleEnabled, syncedAt: payload.exportedAt } })
+        });
+      } catch (e) {}
+
+      if (!silent) {
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
+        a.href = url;
+        a.download = `dong-bo-toan-bo-xn-${stamp}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      }
+      const badge = document.getElementById('v213LastSyncBadge');
+      if (badge) badge.textContent = 'Đồng bộ: ' + new Date().toLocaleTimeString('vi-VN');
+    } catch (e) {
+      if (!silent) alert('Lỗi đồng bộ JSON chung: ' + e.message);
+    }
+  };
+
+  function injectControls() {
+    const topbar = document.querySelector('.topbar') || document.getElementById('portalSwitchBar');
+    if (!topbar || document.getElementById('v213ControlBar')) return;
+
+    const bar = document.createElement('div');
+    bar.id = 'v213ControlBar';
+    bar.className = 'edit-only';
+
+    const checked = getAutoEnabled() ? 'checked' : '';
+    bar.innerHTML = `
+      <label class="v213-toggle" title="Tick vào để phần mềm tự xếp theo cấu hình; bỏ tick để chỉnh tay (kể cả ngày nghỉ bù)">
+        <input type="checkbox" id="chkAutoSchedV213" ${checked}>
+        XẾP LỊCH TỰ ĐỘNG
+      </label>
+      <button type="button" class="v213-btn-sync" onclick="syncAndDownloadUnifiedJson(false)">
+        Đồng bộ JSON chung
+      </button>
+      <span id="v213LastSyncBadge" style="font-size:11px;color:#475569;font-weight:600;"></span>
+    `;
+    topbar.appendChild(bar);
+
+    const chk = document.getElementById('chkAutoSchedV213');
+    if (chk) {
+      chk.addEventListener('change', (e) => setAutoEnabled(e.target.checked));
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    injectControls();
+    highlightNegativeBalances();
+  });
+  setTimeout(injectControls, 300);
+  setInterval(highlightNegativeBalances, 2000);
+  // Tự động đồng bộ chung 1 tiếng / lần (3,600,000 ms)
+  setInterval(() => window.syncAndDownloadUnifiedJson(true), 3600000);
+})();
+</script>
+
+</body>
+</html>
