@@ -2,7 +2,5 @@
   "name": "lich-xn-va-xin-nghi-vercel",
   "version": "1.0.0",
   "private": true,
-  "engines": {
-    "node": "20.x"
-  }
+  "engines": { "node": "26.x" }
 }
