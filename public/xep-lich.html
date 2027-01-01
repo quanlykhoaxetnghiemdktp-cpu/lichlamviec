@@ -3647,6 +3647,13 @@ initHeader();
     if (window.appState) window.appState.jobQuotas = window.jobQuotas;
     if (typeof window.saveState === 'function') window.saveState();
     renderQuotasTab();
+    window.syncQuotasToScheduleState();
+    if (localStorage.getItem('BM_XN_006_04_AUTO_SCHED') === '1') {
+      if (typeof window.autoScheduleWeek === 'function') window.autoScheduleWeek();
+      else if (typeof window.runAutoScheduleIfEnabled === 'function') window.runAutoScheduleIfEnabled();
+    }
+    if (typeof window.renderSchedule === 'function') window.renderSchedule();
+    window.syncQuotasToScheduleState();
     applyAfternoonSuffixC();
     if (typeof toast === 'function') toast('Đã lưu Định mức & Quy tắc làm việc');
     else alert('Đã lưu Định mức & Quy tắc làm việc!');
@@ -3869,6 +3876,86 @@ initHeader();
     const found = qAll[up] || Object.values(qAll).find(q => String((q && q.name) || '').toUpperCase() === up);
     return found ? normalizeRules(found) : ['split_sc'];
   };
+
+  function normalizeLabelKey(s) {
+    return String(s || '').replace(/\s+/g, ' ').trim().toUpperCase();
+  }
+
+  function findQuotaForLabel(label) {
+    const up = normalizeLabelKey(label);
+    const qAll = window.jobQuotas || {};
+    if (qAll[up]) return qAll[up];
+    for (const [k, v] of Object.entries(qAll)) {
+      if (!v) continue;
+      if (normalizeLabelKey(v.name) === up) return v;
+      const keyNorm = normalizeLabelKey(k.replace(/_/g, ' '));
+      if (keyNorm === up) return v;
+    }
+    return null;
+  }
+
+  window.syncQuotasToScheduleState = function() {
+    const st = window.appState;
+    const qAll = window.jobQuotas || {};
+    if (!st) return;
+
+    // 1. Sync sangReq / chieuReq arrays if present
+    if (Array.isArray(st.positions) && Array.isArray(st.sangReq) && Array.isArray(st.chieuReq)) {
+      st.positions.forEach((pos, idx) => {
+        const up = normalizeLabelKey(pos);
+        const matched = findQuotaForLabel(up === 'NHẬN BỆNH' ? 'NHẬN BỆNH CHÍNH' : up);
+        if (matched) {
+          st.sangReq[idx] = Number(matched.morning ?? 0) || 0;
+          st.chieuReq[idx] = Number(matched.afternoon ?? 0) || 0;
+        }
+      });
+    }
+
+    // 2. Update every visible row's ĐỊNH MỨC cell in #scheduleTable immediately
+    const tbl = document.getElementById('scheduleTable');
+    if (tbl) {
+      tbl.querySelectorAll('tbody tr').forEach(tr => {
+        if (tr.classList.contains('nghi-row')) return;
+        const posTd = tr.querySelector('td.pos-name');
+        const monoTd = tr.querySelector('td.mono');
+        if (!posTd || !monoTd) return;
+        const label = normalizeLabelKey(posTd.textContent);
+        if (!label || label === 'TRỰC' || label === 'RA TRỰC') return;
+        const matched = findQuotaForLabel(label);
+        if (matched) {
+          const s = Number(matched.morning ?? 0) || 0;
+          const c = Number(matched.afternoon ?? 0) || 0;
+          monoTd.textContent = `S:${s} / C:${c}`;
+          tr.dataset.quotaMorning = String(s);
+          tr.dataset.quotaAfternoon = String(c);
+          tr.dataset.quotaRules = JSON.stringify(normalizeRules(matched));
+        }
+      });
+    }
+  };
+
+  // Validate manual assignment against position rules (morning_only / afternoon_only / same_person)
+  window.validateQuotaRulesForPos = function(posLabel, candidates) {
+    const matched = findQuotaForLabel(posLabel);
+    if (!matched) return [];
+    const rules = normalizeRules(matched);
+    const warnings = [];
+    const s = Number(matched.morning ?? 0) || 0;
+    const c = Number(matched.afternoon ?? 0) || 0;
+    const maxCap = Math.max(s, c, (s + c) > 0 && rules.includes('split_sc') ? (s + c) : Math.max(s, c));
+
+    if (rules.includes('morning_only') && !rules.includes('afternoon_only') && c === 0 && (candidates || []).length > s && s > 0) {
+      warnings.push(`Vị trí [${matched.name}] chỉ làm sáng (định mức S:${s}).`);
+    }
+    if (rules.includes('afternoon_only') && !rules.includes('morning_only') && s === 0 && (candidates || []).length > c && c > 0) {
+      warnings.push(`Vị trí [${matched.name}] chỉ làm chiều (định mức C:${c}).`);
+    }
+    if (maxCap > 0 && (candidates || []).length > maxCap && !String(posLabel).toUpperCase().includes('CHÍNH')) {
+      warnings.push(`Vị trí [${matched.name}] vượt định mức (${(candidates || []).length}/${maxCap}).`);
+    }
+    return warnings;
+  };
+
 })();
 </script>
 
@@ -4107,6 +4194,26 @@ initHeader();
 
 
 
+
+
+<script id="v234RenderQuotaSyncScript">
+(function initV234RenderSync() {
+  const origRender = window.renderSchedule;
+  if (typeof origRender === 'function' && !origRender.__v234Hooked) {
+    window.renderSchedule = function() {
+      const res = origRender.apply(this, arguments);
+      if (typeof window.syncQuotasToScheduleState === 'function') {
+        setTimeout(() => window.syncQuotasToScheduleState(), 30);
+      }
+      return res;
+    };
+    window.renderSchedule.__v234Hooked = true;
+  }
+  document.addEventListener('DOMContentLoaded', () => setTimeout(() => {
+    if (typeof window.syncQuotasToScheduleState === 'function') window.syncQuotasToScheduleState();
+  }, 250));
+})();
+</script>
 
 </body>
 </html>
