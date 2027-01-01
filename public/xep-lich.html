@@ -4138,5 +4138,83 @@ initHeader();
 })();
 </script>
 
+
+<script id="v225FixTraKqInPhongKhamScript">
+(function initV225TraKq() {
+  function fixTraKqRow() {
+    const tbl = document.getElementById('scheduleTable');
+    if (!tbl) return;
+    const tbody = tbl.querySelector('tbody');
+    if (!tbody) return;
+
+    const pkDeptTd = Array.from(tbody.querySelectorAll('td.dept-side')).find(td =>
+      (td.textContent || '').toUpperCase().includes('PHÒNG KHÁM')
+    );
+    if (!pkDeptTd) return;
+
+    const rows = Array.from(tbody.querySelectorAll('tr'));
+    const traKqRow = rows.find(tr => {
+      if (tr.classList.contains('nghi-row')) return false;
+      const txt = (tr.textContent || '').toUpperCase();
+      return txt.includes('TRẢ KẾT QUẢ NGOẠI TRÚ');
+    });
+    if (!traKqRow) return;
+
+    // 1. Remove any stray dept-side cell inside TRẢ KẾT QUẢ NGOẠI TRÚ row
+    traKqRow.querySelectorAll('td.dept-side').forEach(td => td.remove());
+
+    // 2. Ensure TRẢ KẾT QUẢ NGOẠI TRÚ sits immediately after IN KẾT QUẢ NGOẠI TRÚ (inside PHÒNG KHÁM)
+    const inKqRow = rows.find(tr => {
+      if (tr.classList.contains('nghi-row')) return false;
+      const txt = (tr.textContent || '').toUpperCase();
+      return txt.includes('IN KẾT QUẢ NGOẠI TRÚ');
+    });
+    if (inKqRow && traKqRow.previousElementSibling !== inKqRow) {
+      inKqRow.parentNode.insertBefore(traKqRow, inKqRow.nextSibling);
+    }
+
+    // 3. Ensure row has exactly 9 cells (pos-name + mono + 7 day cells) so it aligns under PHÒNG KHÁM
+    const tds = Array.from(traKqRow.children);
+    const dayCells = tds.slice(-7);
+    let posTd = traKqRow.querySelector('td.pos-name');
+    let quotaTd = traKqRow.querySelector('td.mono');
+    if (!posTd || !quotaTd || tds.length !== 9) {
+      const frag = document.createDocumentFragment();
+      const newPos = document.createElement('td');
+      newPos.className = 'pos-name';
+      newPos.textContent = 'TRẢ KẾT QUẢ NGOẠI TRÚ';
+      frag.appendChild(newPos);
+
+      const newQ = document.createElement('td');
+      newQ.className = 'mono';
+      newQ.textContent = (quotaTd && quotaTd.textContent.trim()) || 'S:1 / C:0';
+      frag.appendChild(newQ);
+
+      while (dayCells.length < 7) {
+        const emptyTd = document.createElement('td');
+        dayCells.push(emptyTd);
+      }
+      dayCells.slice(0, 7).forEach(dc => frag.appendChild(dc));
+      traKqRow.innerHTML = '';
+      traKqRow.appendChild(frag);
+    }
+
+    // 4. Recount PHÒNG KHÁM rowspan accurately across all 5 rows
+    const startTr = pkDeptTd.parentElement;
+    let count = 1;
+    let cur = startTr.nextElementSibling;
+    while (cur && !cur.querySelector('td.dept-side') && !cur.classList.contains('nghi-row')) {
+      count++;
+      cur = cur.nextElementSibling;
+    }
+    pkDeptTd.rowSpan = Math.max(5, count);
+  }
+
+  document.addEventListener('DOMContentLoaded', () => setTimeout(fixTraKqRow, 200));
+  setTimeout(fixTraKqRow, 700);
+  setInterval(fixTraKqRow, 1200);
+})();
+</script>
+
 </body>
 </html>
