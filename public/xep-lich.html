@@ -690,6 +690,24 @@ body.guest-mode #view-schedule {
   display: none !important;
 }
 </style>
+
+<style id="v226LayoutStyle">
+#scheduleTable tr.v226-trakq-row td.trakq-label {
+  background: #f8fafc;
+  color: #0f172a;
+  font-weight: 800;
+  text-align: center;
+  vertical-align: middle;
+  text-transform: uppercase;
+  border: 1px solid #334155;
+}
+#scheduleTable tr.v226-trakq-row td.mono {
+  text-align: center;
+  vertical-align: middle;
+  font-weight: 700;
+  border: 1px solid #334155;
+}
+</style>
 </head>
 <body>
 <div id="portalSwitchBar" style="background:#0f172a;color:#fff;padding:7px 16px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:12.5px;">
@@ -4213,6 +4231,73 @@ initHeader();
   document.addEventListener('DOMContentLoaded', () => setTimeout(fixTraKqRow, 200));
   setTimeout(fixTraKqRow, 700);
   setInterval(fixTraKqRow, 1200);
+})();
+</script>
+
+<script id="v226LayoutScript">
+(function initV226Layout() {
+  function applyDaLayout() {
+    const tbl = document.getElementById('scheduleTable');
+    if (!tbl) return;
+    const tbody = tbl.querySelector('tbody');
+    if (!tbody) return;
+
+    const rows = Array.from(tbody.querySelectorAll('tr'));
+    const pkDeptTd = Array.from(tbody.querySelectorAll('td.dept-side')).find(td =>
+      (td.textContent || '').toUpperCase().includes('PHÒNG KHÁM')
+    );
+    const traKqRow = rows.find(tr => {
+      if (tr.classList.contains('nghi-row')) return false;
+      return (tr.textContent || '').toUpperCase().includes('TRẢ KẾT QUẢ NGOẠI TRÚ');
+    });
+    const shDeptTd = Array.from(tbody.querySelectorAll('td.dept-side')).find(td =>
+      (td.textContent || '').toUpperCase().includes('SINH HÓA')
+    );
+
+    if (!pkDeptTd || !traKqRow || !shDeptTd) return;
+
+    // 1. Set PHÒNG KHÁM rowspan to 4 (NHẬN BỆNH CHÍNH, NHẬN BỆNH PHỤ, BẤM ĐƯỜNG, IN KẾT QUẢ NGOẠI TRÚ)
+    pkDeptTd.rowSpan = 4;
+
+    // 2. Place TRẢ KẾT QUẢ NGOẠI TRÚ right between PHÒNG KHÁM's 4 rows and PHÒNG SINH HÓA
+    const shRow = shDeptTd.parentElement;
+    if (traKqRow.nextElementSibling !== shRow) {
+      shRow.parentNode.insertBefore(traKqRow, shRow);
+    }
+
+    // 3. Format TRẢ KẾT QUẢ NGOẠI TRÚ as a clean standalone row:
+    //    [colSpan=2: TRẢ KẾT QUẢ NGOẠI TRÚ] | [ĐỊNH MỨC] | [7 day cells]
+    const tds = Array.from(traKqRow.children);
+    const dayCells = tds.slice(-7);
+    const quotaTd = traKqRow.querySelector('td.mono');
+    const qText = (quotaTd && quotaTd.textContent.trim()) || 'S:1 / C:0';
+
+    traKqRow.classList.add('v226-trakq-row');
+    const frag = document.createDocumentFragment();
+
+    const lblTd = document.createElement('td');
+    lblTd.className = 'trakq-label';
+    lblTd.colSpan = 2;
+    lblTd.textContent = 'TRẢ KẾT QUẢ NGOẠI TRÚ';
+    frag.appendChild(lblTd);
+
+    const qTd = document.createElement('td');
+    qTd.className = 'mono';
+    qTd.textContent = qText;
+    frag.appendChild(qTd);
+
+    while (dayCells.length < 7) {
+      dayCells.push(document.createElement('td'));
+    }
+    dayCells.slice(0, 7).forEach(dc => frag.appendChild(dc));
+
+    traKqRow.innerHTML = '';
+    traKqRow.appendChild(frag);
+  }
+
+  document.addEventListener('DOMContentLoaded', () => setTimeout(applyDaLayout, 200));
+  setTimeout(applyDaLayout, 700);
+  setInterval(applyDaLayout, 1500);
 })();
 </script>
 
