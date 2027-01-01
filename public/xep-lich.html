@@ -673,16 +673,7 @@ body.guest-mode #view-schedule {
 
 
 
-<style id="v223NbSplitStyle">
-#scheduleTable tr.v223-nb-chinh td.pos-name,
-#scheduleTable tr.v223-nb-phu td.pos-name {
-  font-weight: 800;
-  text-transform: uppercase;
-  color: #0f172a;
-}
-#scheduleTable tr.v223-nb-chinh td.pos-name { background: #eff6ff; }
-#scheduleTable tr.v223-nb-phu td.pos-name { background: #fefce8; }
-</style>
+
 
 <style id="v224SecurityAndLayoutStyle">
 /* Hide any plaintext password hints or credential notes */
@@ -691,23 +682,11 @@ body.guest-mode #view-schedule {
 }
 </style>
 
-<style id="v226LayoutStyle">
-#scheduleTable tr.v226-trakq-row td.trakq-label {
-  background: #f8fafc;
-  color: #0f172a;
-  font-weight: 800;
-  text-align: center;
-  vertical-align: middle;
-  text-transform: uppercase;
-  border: 1px solid #334155;
-}
-#scheduleTable tr.v226-trakq-row td.mono {
-  text-align: center;
-  vertical-align: middle;
-  font-weight: 700;
-  border: 1px solid #334155;
-}
-</style>
+
+
+
+
+
 </head>
 <body>
 <div id="portalSwitchBar" style="background:#0f172a;color:#fff;padding:7px 16px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:12.5px;">
@@ -1219,20 +1198,34 @@ function renderSchedule() {
   ];
 
   deptRanges.forEach(dr => {
-    const span = Math.max(0, dr.end - dr.start + 1);
+    const isPK = dr.cls === 'dept-pk-side';
+    const span = Math.max(0, dr.end - dr.start + 1) + (isPK ? 1 : 0);
     for (let idx = dr.start; idx <= dr.end && idx < appState.positions.length; idx++) {
-      const pos = appState.positions[idx];
-      const posUpper = pos.toUpperCase();
+      const rawPos = appState.positions[idx];
+      const posUpper = (idx === 0 && rawPos.toUpperCase().includes('NHẬN BỆNH')) ? 'NHẬN BỆNH CHÍNH' : rawPos.toUpperCase();
+      const sReq = (idx === 0) ? 2 : (appState.sangReq[idx] || 0);
+      const cReq = (idx === 0) ? 2 : (appState.chieuReq[idx] || 0);
       html += '<tr>';
       if (idx === dr.start) {
         html += `<td class="dept-side ${dr.cls}" rowspan="${span}">${dr.label}</td>`;
       }
-      html += `<td class="pos-name">${posUpper}</td><td class="mono">S:${appState.sangReq[idx]||0} / C:${appState.chieuReq[idx]||0}</td>`;
-            for (let d = 0; d < 7; d++) {
+      html += `<td class="pos-name"${idx === 0 ? ' style="background:#eff6ff;"' : ''}>${posUpper}</td><td class="mono">S:${sReq} / C:${cReq}</td>`;
+      for (let d = 0; d < 7; d++) {
         const list = appState.cells[wk][`${idx}_${d}`] || [];
         html += `<td class="cell-click">${renderFramedCell(idx, d, posUpper, list)}</td>`;
       }
       html += '</tr>';
+
+      // Hàng thêm trực tiếp ngay dưới NHẬN BỆNH CHÍNH: NHẬN BỆNH PHỤ (thuộc PHÒNG KHÁM)
+      if (idx === 0) {
+        html += '<tr class="nb-phu-row">';
+        html += `<td class="pos-name" style="background:#fefce8;">NHẬN BỆNH PHỤ</td><td class="mono">S:2 / C:0</td>`;
+        for (let d = 0; d < 7; d++) {
+          const listPhu = appState.cells[wk][`NB_PHU_${d}`] || [];
+          html += `<td class="cell-click">${renderFramedCell('NB_PHU', d, 'NHẬN BỆNH PHỤ', listPhu)}</td>`;
+        }
+        html += '</tr>';
+      }
     }
   });
   document.getElementById('scheduleTable').innerHTML = html + '</tbody>';
@@ -3938,154 +3931,7 @@ initHeader();
 
 
 
-<script id="v223NbSplitScript">
-(function initV223NbSplit() {
-  function splitPhongNhanBenhIntoTwoRows() {
-    const tbl = document.getElementById('scheduleTable');
-    if (!tbl) return;
-    const tbody = tbl.querySelector('tbody');
-    if (!tbody) return;
 
-    // Avoid re-processing if already split into CHÍNH + PHỤ
-    if (tbody.querySelector('tr.v223-nb-phu')) return;
-
-    const rows = Array.from(tbody.querySelectorAll('tr'));
-    const nbRow = rows.find(tr => {
-      if (tr.classList.contains('nghi-row')) return false;
-      const posTd = tr.querySelector('td.pos-name');
-      const txt = (posTd ? posTd.textContent : tr.textContent || '').toUpperCase().trim();
-      return txt === 'PHÒNG NHẬN BỆNH' || txt === 'NHẬN BỆNH';
-    });
-    if (!nbRow) return;
-
-    const st = window.appState || {};
-    const y = +(st.currentYear || 2027);
-    const m = +(st.currentMonth || 1);
-    const w = +(st.currentWeek || 1);
-    const wk = (typeof window.weekKey === 'function') ? window.weekKey(w) : `${y}-${String(m).padStart(2,'0')}-W${w}`;
-    if (!st.cells) st.cells = {};
-    if (!st.cells[wk]) st.cells[wk] = {};
-
-    const qAll = window.jobQuotas || {};
-    const qC = qAll.NB_CHINH || { morning: 2, afternoon: 2 };
-    const qP = qAll.NB_PHU || { morning: 2, afternoon: 0 };
-
-    // Always set PHÒNG KHÁM dept-side rowspan cleanly to 5 (NB_CHÍNH, NB_PHỤ, BẤM ĐƯỜNG, IN KQ, TRẢ KQ)
-    const pkDeptTd = Array.from(tbody.querySelectorAll('td.dept-side')).find(td =>
-      (td.textContent || '').toUpperCase().includes('PHÒNG KHÁM')
-    );
-    if (pkDeptTd) {
-      pkDeptTd.rowSpan = 5;
-    }
-
-    // Format original row as NHẬN BỆNH CHÍNH
-    nbRow.classList.add('v223-nb-chinh');
-    const posTd = nbRow.querySelector('td.pos-name');
-    if (posTd) posTd.textContent = 'NHẬN BỆNH CHÍNH';
-    const quotaTd = nbRow.querySelector('td.mono');
-    if (quotaTd) quotaTd.textContent = `S:${qC.morning ?? 2} / C:${qC.afternoon ?? 2}`;
-
-    // Clone row to create NHẬN BỆNH PHỤ right below
-    const phuRow = nbRow.cloneNode(true);
-    phuRow.classList.remove('v223-nb-chinh');
-    phuRow.classList.add('v223-nb-phu');
-
-    // Remove any dept-side cell inside cloned row if present
-    const clonedDept = phuRow.querySelector('td.dept-side');
-    if (clonedDept) clonedDept.remove();
-
-    const pPosTd = phuRow.querySelector('td.pos-name');
-    if (pPosTd) pPosTd.textContent = 'NHẬN BỆNH PHỤ';
-    const pQuotaTd = phuRow.querySelector('td.mono');
-    if (pQuotaTd) pQuotaTd.textContent = `S:${qP.morning ?? 2} / C:${qP.afternoon ?? 0}`;
-
-    // Rebind day cells in PHỤ row to NB_PHU_<d> and CHÍNH row to NB_CHINH_<d>
-    const cDayTds = Array.from(nbRow.querySelectorAll('td')).slice(-7);
-    const pDayTds = Array.from(phuRow.querySelectorAll('td')).slice(-7);
-
-    const hasSession = (() => {
-      try {
-        const raw = sessionStorage.getItem('BM_XN_006_04_AUTH_SESSION');
-        if (!raw) return false;
-        const s = JSON.parse(raw);
-        return !!(s && s.user && (!s.expireAt || s.expireAt > Date.now()));
-      } catch (e) { return false; }
-    })();
-
-    function renderCellList(td, keyPrefix, d) {
-      const ck = `${keyPrefix}_${d}`;
-      const list = Array.isArray(st.cells[wk][ck]) ? st.cells[wk][ck] : [];
-      const chips = list.map(emp =>
-        `<span class="emp-chip" style="display:inline-block;padding:2px 6px;margin:1px;border-radius:5px;border:1px solid #cbd5e1;background:#fff;font-size:12px;">${emp}</span>`
-      ).join('');
-      const editBtn = hasSession
-        ? `<button type="button" class="sm" style="display:block;width:100%;margin-top:2px;font-size:11px;border:1px dashed #94a3b8;background:#fff;color:#475569;border-radius:4px;cursor:pointer;" onclick="editV223NbCell('${keyPrefix}','${wk}',${d})">+ Chọn/Sửa</button>`
-        : '';
-      td.innerHTML = chips + editBtn;
-    }
-
-    // Seed NB_CHINH from existing PHÒNG NHẬN BỆNH if empty
-    for (let d = 0; d < 7; d++) {
-      if (!Array.isArray(st.cells[wk][`NB_CHINH_${d}`])) {
-        const legacy = st.cells[wk][`PHONG_NHAN_BENH_${d}`] || st.cells[wk][`NHAN_BENH_${d}`] || [];
-        st.cells[wk][`NB_CHINH_${d}`] = Array.isArray(legacy) ? legacy.slice(0, 2) : [];
-      }
-      if (!Array.isArray(st.cells[wk][`NB_PHU_${d}`])) {
-        st.cells[wk][`NB_PHU_${d}`] = [];
-      }
-      renderCellList(cDayTds[d], 'NB_CHINH', d);
-      renderCellList(pDayTds[d], 'NB_PHU', d);
-    }
-
-    nbRow.parentNode.insertBefore(phuRow, nbRow.nextSibling);
-  }
-
-  window.editV223NbCell = function(keyPrefix, wk, d) {
-    const st = window.appState;
-    if (!st) return;
-    if (!st.cells) st.cells = {};
-    if (!st.cells[wk]) st.cells[wk] = {};
-    const ck = `${keyPrefix}_${d}`;
-    const cur = Array.isArray(st.cells[wk][ck]) ? st.cells[wk][ck] : [];
-    const label = keyPrefix === 'NB_CHINH' ? 'NHẬN BỆNH CHÍNH' : 'NHẬN BỆNH PHỤ';
-    const nextStr = prompt(`${label} — Thứ ${d + 2}\nNhập tên nhân viên (cách nhau bằng dấu phẩy):`, cur.join(', '));
-    if (nextStr === null) return;
-    const nextArr = nextStr.split(',').map(s => s.trim()).filter(Boolean);
-    if (typeof window.validateManualAssignments === 'function') {
-      const conflicts = window.validateManualAssignments(wk, d, keyPrefix, nextArr);
-      if (conflicts.length) {
-        alert('KHÔNG THỂ LƯU — TRÙNG LỊCH TRONG NGÀY:\n' + conflicts.map(c => `- ${c.emp} đang ở [${c.pos}]`).join('\n'));
-        return;
-      }
-    }
-    st.cells[wk][ck] = nextArr;
-    if (typeof window.saveState === 'function') window.saveState();
-    // Refresh rows
-    const tbl = document.getElementById('scheduleTable');
-    if (tbl) {
-      tbl.querySelectorAll('tr.v223-nb-phu').forEach(r => r.remove());
-      const cRow = tbl.querySelector('tr.v223-nb-chinh');
-      if (cRow) {
-        cRow.classList.remove('v223-nb-chinh');
-        const posTd = cRow.querySelector('td.pos-name');
-        if (posTd) posTd.textContent = 'PHÒNG NHẬN BỆNH';
-        const pkDeptTd = Array.from(tbl.querySelectorAll('td.dept-side')).find(td =>
-          (td.textContent || '').toUpperCase().includes('PHÒNG KHÁM')
-        );
-        if (pkDeptTd) {
-          const curSpan = parseInt(pkDeptTd.getAttribute('rowspan') || '2', 10);
-          pkDeptTd.rowSpan = Math.max(1, curSpan - 1);
-        }
-      }
-    }
-    splitPhongNhanBenhIntoTwoRows();
-  };
-
-  document.addEventListener('DOMContentLoaded', () => setTimeout(splitPhongNhanBenhIntoTwoRows, 300));
-  setTimeout(splitPhongNhanBenhIntoTwoRows, 800);
-  setInterval(splitPhongNhanBenhIntoTwoRows, 1800);
-})();
-</script>
 
 <script id="v224FixScript">
 (function initV224Fix() {
@@ -4157,149 +4003,16 @@ initHeader();
 </script>
 
 
-<script id="v225FixTraKqInPhongKhamScript">
-(function initV225TraKq() {
-  function fixTraKqRow() {
-    const tbl = document.getElementById('scheduleTable');
-    if (!tbl) return;
-    const tbody = tbl.querySelector('tbody');
-    if (!tbody) return;
 
-    const pkDeptTd = Array.from(tbody.querySelectorAll('td.dept-side')).find(td =>
-      (td.textContent || '').toUpperCase().includes('PHÒNG KHÁM')
-    );
-    if (!pkDeptTd) return;
 
-    const rows = Array.from(tbody.querySelectorAll('tr'));
-    const traKqRow = rows.find(tr => {
-      if (tr.classList.contains('nghi-row')) return false;
-      const txt = (tr.textContent || '').toUpperCase();
-      return txt.includes('TRẢ KẾT QUẢ NGOẠI TRÚ');
-    });
-    if (!traKqRow) return;
 
-    // 1. Remove any stray dept-side cell inside TRẢ KẾT QUẢ NGOẠI TRÚ row
-    traKqRow.querySelectorAll('td.dept-side').forEach(td => td.remove());
 
-    // 2. Ensure TRẢ KẾT QUẢ NGOẠI TRÚ sits immediately after IN KẾT QUẢ NGOẠI TRÚ (inside PHÒNG KHÁM)
-    const inKqRow = rows.find(tr => {
-      if (tr.classList.contains('nghi-row')) return false;
-      const txt = (tr.textContent || '').toUpperCase();
-      return txt.includes('IN KẾT QUẢ NGOẠI TRÚ');
-    });
-    if (inKqRow && traKqRow.previousElementSibling !== inKqRow) {
-      inKqRow.parentNode.insertBefore(traKqRow, inKqRow.nextSibling);
-    }
 
-    // 3. Ensure row has exactly 9 cells (pos-name + mono + 7 day cells) so it aligns under PHÒNG KHÁM
-    const tds = Array.from(traKqRow.children);
-    const dayCells = tds.slice(-7);
-    let posTd = traKqRow.querySelector('td.pos-name');
-    let quotaTd = traKqRow.querySelector('td.mono');
-    if (!posTd || !quotaTd || tds.length !== 9) {
-      const frag = document.createDocumentFragment();
-      const newPos = document.createElement('td');
-      newPos.className = 'pos-name';
-      newPos.textContent = 'TRẢ KẾT QUẢ NGOẠI TRÚ';
-      frag.appendChild(newPos);
 
-      const newQ = document.createElement('td');
-      newQ.className = 'mono';
-      newQ.textContent = (quotaTd && quotaTd.textContent.trim()) || 'S:1 / C:0';
-      frag.appendChild(newQ);
 
-      while (dayCells.length < 7) {
-        const emptyTd = document.createElement('td');
-        dayCells.push(emptyTd);
-      }
-      dayCells.slice(0, 7).forEach(dc => frag.appendChild(dc));
-      traKqRow.innerHTML = '';
-      traKqRow.appendChild(frag);
-    }
 
-    // 4. Recount PHÒNG KHÁM rowspan accurately across all 5 rows
-    const startTr = pkDeptTd.parentElement;
-    let count = 1;
-    let cur = startTr.nextElementSibling;
-    while (cur && !cur.querySelector('td.dept-side') && !cur.classList.contains('nghi-row')) {
-      count++;
-      cur = cur.nextElementSibling;
-    }
-    pkDeptTd.rowSpan = Math.max(5, count);
-  }
 
-  document.addEventListener('DOMContentLoaded', () => setTimeout(fixTraKqRow, 200));
-  setTimeout(fixTraKqRow, 700);
-  setInterval(fixTraKqRow, 1200);
-})();
-</script>
 
-<script id="v226LayoutScript">
-(function initV226Layout() {
-  function applyDaLayout() {
-    const tbl = document.getElementById('scheduleTable');
-    if (!tbl) return;
-    const tbody = tbl.querySelector('tbody');
-    if (!tbody) return;
-
-    const rows = Array.from(tbody.querySelectorAll('tr'));
-    const pkDeptTd = Array.from(tbody.querySelectorAll('td.dept-side')).find(td =>
-      (td.textContent || '').toUpperCase().includes('PHÒNG KHÁM')
-    );
-    const traKqRow = rows.find(tr => {
-      if (tr.classList.contains('nghi-row')) return false;
-      return (tr.textContent || '').toUpperCase().includes('TRẢ KẾT QUẢ NGOẠI TRÚ');
-    });
-    const shDeptTd = Array.from(tbody.querySelectorAll('td.dept-side')).find(td =>
-      (td.textContent || '').toUpperCase().includes('SINH HÓA')
-    );
-
-    if (!pkDeptTd || !traKqRow || !shDeptTd) return;
-
-    // 1. Set PHÒNG KHÁM rowspan to 4 (NHẬN BỆNH CHÍNH, NHẬN BỆNH PHỤ, BẤM ĐƯỜNG, IN KẾT QUẢ NGOẠI TRÚ)
-    pkDeptTd.rowSpan = 4;
-
-    // 2. Place TRẢ KẾT QUẢ NGOẠI TRÚ right between PHÒNG KHÁM's 4 rows and PHÒNG SINH HÓA
-    const shRow = shDeptTd.parentElement;
-    if (traKqRow.nextElementSibling !== shRow) {
-      shRow.parentNode.insertBefore(traKqRow, shRow);
-    }
-
-    // 3. Format TRẢ KẾT QUẢ NGOẠI TRÚ as a clean standalone row:
-    //    [colSpan=2: TRẢ KẾT QUẢ NGOẠI TRÚ] | [ĐỊNH MỨC] | [7 day cells]
-    const tds = Array.from(traKqRow.children);
-    const dayCells = tds.slice(-7);
-    const quotaTd = traKqRow.querySelector('td.mono');
-    const qText = (quotaTd && quotaTd.textContent.trim()) || 'S:1 / C:0';
-
-    traKqRow.classList.add('v226-trakq-row');
-    const frag = document.createDocumentFragment();
-
-    const lblTd = document.createElement('td');
-    lblTd.className = 'trakq-label';
-    lblTd.colSpan = 2;
-    lblTd.textContent = 'TRẢ KẾT QUẢ NGOẠI TRÚ';
-    frag.appendChild(lblTd);
-
-    const qTd = document.createElement('td');
-    qTd.className = 'mono';
-    qTd.textContent = qText;
-    frag.appendChild(qTd);
-
-    while (dayCells.length < 7) {
-      dayCells.push(document.createElement('td'));
-    }
-    dayCells.slice(0, 7).forEach(dc => frag.appendChild(dc));
-
-    traKqRow.innerHTML = '';
-    traKqRow.appendChild(frag);
-  }
-
-  document.addEventListener('DOMContentLoaded', () => setTimeout(applyDaLayout, 200));
-  setTimeout(applyDaLayout, 700);
-  setInterval(applyDaLayout, 1500);
-})();
-</script>
 
 </body>
 </html>
