@@ -3536,54 +3536,81 @@ initHeader();
 (function initV218Quotas() {
   const QUOTA_STORAGE_KEY = 'BM_XN_006_04_QUOTAS_V218';
 
-  const DEFAULT_QUOTAS = {
-    "TRUC":                { name: "TRỰC",                          morning: 4, afternoon: 4, requireSamePerson: true },
-    "RA_TRUC":             { name: "RA TRỰC",                       morning: 0, afternoon: 0, requireSamePerson: false },
-    "NB_CHINH":            { name: "NHẬN BỆNH CHÍNH",             morning: 2, afternoon: 2, requireSamePerson: true },
-    "NB_PHU":              { name: "NHẬN BỆNH PHỤ",               morning: 2, afternoon: 0, requireSamePerson: false },
-    "BAM_DUONG":           { name: "BẤM ĐƯỜNG",                     morning: 1, afternoon: 0, requireSamePerson: false },
-    "IN_KQ":               { name: "IN KẾT QUẢ NGOẠI TRÚ",          morning: 1, afternoon: 0, requireSamePerson: false },
-    "NHAN_MAU_CHIEU":      { name: "TRẢ KẾT QUẢ NGOẠI TRÚ",         morning: 0, afternoon: 1, requireSamePerson: false },
-    "SH_NHAN_MAU_NOI_TRU": { name: "NHẬN MẪU NỘI TRÚ",              morning: 1, afternoon: 1, requireSamePerson: true },
-    "SH_IN_KQ_NOI_TRU":    { name: "IN KẾT QUẢ NỘI TRÚ",            morning: 1, afternoon: 1, requireSamePerson: true },
-    "SH_TRUC":             { name: "TRỰC SINH HÓA",                 morning: 2, afternoon: 2, requireSamePerson: true },
-    "SH_LY_TAM":           { name: "LÊN MẪU - LƯU MẪU SINH HÓA",    morning: 2, afternoon: 1, requireSamePerson: true },
-    "SH_MD":               { name: "MIỄN DỊCH, TEST NHANH",         morning: 2, afternoon: 2, requireSamePerson: true },
-    "QC":                  { name: "QC",                            morning: 1, afternoon: 1, requireSamePerson: true },
-    "SH_LUU_MAU":          { name: "LƯU MẪU SINH HÓA",              morning: 1, afternoon: 1, requireSamePerson: true },
-    "CONG_SO":             { name: "CỘNG SỔ - ZALO - CỘNG VT HC SH", morning: 1, afternoon: 1, requireSamePerson: false },
-    "TNT_KSK":             { name: "THẬN NHÂN TẠO - KHÁM SỨC KHỎE", morning: 0, afternoon: 0, requireSamePerson: false },
-    "HH_TRUC":             { name: "TRỰC HUYẾT HỌC",                morning: 2, afternoon: 2, requireSamePerson: true },
-    "HH_PHAT_MAU":         { name: "PHÁT MÁU",                      morning: 1, afternoon: 1, requireSamePerson: true },
-    "HH_CHAY_MAU":         { name: "CHẠY MẪU, LƯU MẪU HH",          morning: 1, afternoon: 1, requireSamePerson: true },
-    "HH_NUOC_TIEU":        { name: "NƯỚC TIỂU, CỘNG VT HC HH",      morning: 1, afternoon: 1, requireSamePerson: false },
-    "HH_GUI_MAU":          { name: "GỬI MẪU, CỘNG MÁU",             morning: 1, afternoon: 1, requireSamePerson: false },
-    "HH_DOC_LAME":         { name: "ĐỌC LAME",                      morning: 1, afternoon: 1, requireSamePerson: false },
-    "GIUN":                { name: "PHÒNG GIUN",                    morning: 1, afternoon: 1, requireSamePerson: true },
-    "VS_PHONG":            { name: "PHÒNG VI SINH",                 morning: 2, afternoon: 2, requireSamePerson: true },
-    "SHPT":                { name: "PHÒNG SINH HỌC PHÂN TỬ",        morning: 2, afternoon: 2, requireSamePerson: true },
-    "LANH_DAO":            { name: "LÃNH ĐẠO",                      morning: 1, afternoon: 1, requireSamePerson: true },
-    "BHYT":                { name: "BHYT",                          morning: 0, afternoon: 0, requireSamePerson: false },
-    "QLCL":                { name: "QUẢN LÝ CHẤT LƯỢNG",            morning: 0, afternoon: 0, requireSamePerson: false },
-    "KHO_VT_HC":           { name: "KHO VẬT TƯ - HÓA CHẤT",         morning: 1, afternoon: 1, requireSamePerson: true },
-    "HANH_CHINH":          { name: "HÀNH CHÍNH",                    morning: 3, afternoon: 3, requireSamePerson: false },
-    "VS":                  { name: "VỆ SINH, 5S",                   morning: 0, afternoon: 0, requireSamePerson: false },
-    "DI_HOC":              { name: "ĐI HỌC",                        morning: 0, afternoon: 0, requireSamePerson: false },
-    "CONG_TAC":            { name: "CÔNG TÁC",                      morning: 0, afternoon: 0, requireSamePerson: false }
+  const RULE_LABELS = {
+    same_person: 'Bắt buộc 1 người làm Sáng & Chiều',
+    split_sc: 'Tách Sáng 1 người / Chiều 1 người',
+    morning_only: 'Chỉ làm sáng',
+    afternoon_only: 'Chỉ làm chiều'
   };
 
+  const DEFAULT_QUOTAS = {
+    "TRUC":                { name: "TRỰC",                          morning: 4, afternoon: 4, rules: ["same_person"], requireSamePerson: true },
+    "RA_TRUC":             { name: "RA TRỰC",                       morning: 0, afternoon: 0, rules: ["split_sc"], requireSamePerson: false },
+    "NB_CHINH":            { name: "NHẬN BỆNH CHÍNH",               morning: 2, afternoon: 2, rules: ["same_person"], requireSamePerson: true },
+    "NB_PHU":              { name: "NHẬN BỆNH PHỤ",                 morning: 2, afternoon: 0, rules: ["morning_only"], requireSamePerson: false },
+    "BAM_DUONG":           { name: "BẤM ĐƯỜNG",                     morning: 1, afternoon: 0, rules: ["morning_only"], requireSamePerson: false },
+    "IN_KQ":               { name: "IN KẾT QUẢ NGOẠI TRÚ",          morning: 1, afternoon: 0, rules: ["morning_only"], requireSamePerson: false },
+    "NHAN_MAU_CHIEU":      { name: "TRẢ KẾT QUẢ NGOẠI TRÚ",         morning: 0, afternoon: 1, rules: ["afternoon_only"], requireSamePerson: false },
+    "SH_NHAN_MAU_NOI_TRU": { name: "NHẬN MẪU NỘI TRÚ",              morning: 1, afternoon: 1, rules: ["same_person"], requireSamePerson: true },
+    "SH_IN_KQ_NOI_TRU":    { name: "IN KẾT QUẢ NỘI TRÚ",            morning: 1, afternoon: 1, rules: ["same_person"], requireSamePerson: true },
+    "SH_TRUC":             { name: "TRỰC SINH HÓA",                 morning: 2, afternoon: 2, rules: ["same_person"], requireSamePerson: true },
+    "SH_LY_TAM":           { name: "LÊN MẪU - LƯU MẪU SINH HÓA",    morning: 2, afternoon: 1, rules: ["same_person"], requireSamePerson: true },
+    "SH_MD":               { name: "MIỄN DỊCH, TEST NHANH",         morning: 2, afternoon: 2, rules: ["same_person"], requireSamePerson: true },
+    "QC":                  { name: "QC",                            morning: 1, afternoon: 1, rules: ["same_person"], requireSamePerson: true },
+    "SH_LUU_MAU":          { name: "LƯU MẪU SINH HÓA",              morning: 1, afternoon: 1, rules: ["same_person"], requireSamePerson: true },
+    "CONG_SO":             { name: "CỘNG SỔ - ZALO - CỘNG VT HC SH", morning: 1, afternoon: 1, rules: ["split_sc"], requireSamePerson: false },
+    "TNT_KSK":             { name: "THẬN NHÂN TẠO - KHÁM SỨC KHỎE", morning: 0, afternoon: 0, rules: ["split_sc"], requireSamePerson: false },
+    "HH_TRUC":             { name: "TRỰC HUYẾT HỌC",                morning: 2, afternoon: 2, rules: ["same_person"], requireSamePerson: true },
+    "HH_PHAT_MAU":         { name: "PHÁT MÁU",                      morning: 1, afternoon: 1, rules: ["same_person"], requireSamePerson: true },
+    "HH_CHAY_MAU":         { name: "CHẠY MẪU, LƯU MẪU HH",          morning: 1, afternoon: 1, rules: ["same_person"], requireSamePerson: true },
+    "HH_NUOC_TIEU":        { name: "NƯỚC TIỂU, CỘNG VT HC HH",      morning: 1, afternoon: 1, rules: ["split_sc"], requireSamePerson: false },
+    "HH_GUI_MAU":          { name: "GỬI MẪU, CỘNG MÁU",             morning: 1, afternoon: 1, rules: ["split_sc"], requireSamePerson: false },
+    "HH_DOC_LAME":         { name: "ĐỌC LAME",                      morning: 1, afternoon: 1, rules: ["split_sc"], requireSamePerson: false },
+    "GIUN":                { name: "PHÒNG GIUN",                    morning: 1, afternoon: 1, rules: ["same_person"], requireSamePerson: true },
+    "VS_PHONG":            { name: "PHÒNG VI SINH",                 morning: 2, afternoon: 2, rules: ["same_person"], requireSamePerson: true },
+    "SHPT":                { name: "PHÒNG SINH HỌC PHÂN TỬ",        morning: 2, afternoon: 2, rules: ["same_person"], requireSamePerson: true },
+    "LANH_DAO":            { name: "LÃNH ĐẠO",                      morning: 1, afternoon: 1, rules: ["same_person"], requireSamePerson: true },
+    "BHYT":                { name: "BHYT",                          morning: 0, afternoon: 0, rules: ["split_sc"], requireSamePerson: false },
+    "QLCL":                { name: "QUẢN LÝ CHẤT LƯỢNG",            morning: 0, afternoon: 0, rules: ["split_sc"], requireSamePerson: false },
+    "KHO_VT_HC":           { name: "KHO VẬT TƯ - HÓA CHẤT",         morning: 1, afternoon: 1, rules: ["same_person"], requireSamePerson: true },
+    "HANH_CHINH":          { name: "HÀNH CHÍNH",                    morning: 3, afternoon: 3, rules: ["split_sc"], requireSamePerson: false },
+    "VS":                  { name: "VỆ SINH, 5S",                   morning: 0, afternoon: 0, rules: ["morning_only"], requireSamePerson: false },
+    "DI_HOC":              { name: "ĐI HỌC",                        morning: 0, afternoon: 0, rules: ["split_sc"], requireSamePerson: false },
+    "CONG_TAC":            { name: "CÔNG TÁC",                      morning: 0, afternoon: 0, rules: ["split_sc"], requireSamePerson: false }
+  };
+
+  function normalizeRules(q) {
+    if (q && Array.isArray(q.rules) && q.rules.length) {
+      return Array.from(new Set(q.rules.filter(r => RULE_LABELS[r])));
+    }
+    if (q && q.requireSamePerson) return ['same_person'];
+    return ['split_sc'];
+  }
+
   function loadQuotas() {
+    const merged = JSON.parse(JSON.stringify(DEFAULT_QUOTAS));
     try {
       const raw = localStorage.getItem(QUOTA_STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
-        if (parsed && typeof parsed === 'object') return Object.assign({}, DEFAULT_QUOTAS, parsed);
+        if (parsed && typeof parsed === 'object') {
+          Object.entries(parsed).forEach(([k, v]) => {
+            if (!v || typeof v !== 'object') return;
+            const base = merged[k] || { name: v.name || k, morning: 0, afternoon: 0, rules: ['split_sc'] };
+            const rules = normalizeRules(v);
+            merged[k] = Object.assign({}, base, v, {
+              rules,
+              requireSamePerson: rules.includes('same_person')
+            });
+          });
+        }
       }
     } catch (e) {}
-    return JSON.parse(JSON.stringify(DEFAULT_QUOTAS));
+    return merged;
   }
 
   window.jobQuotas = loadQuotas();
+  window.RULE_LABELS = RULE_LABELS;
 
   function hasValidSession() {
     try {
@@ -3606,20 +3633,23 @@ initHeader();
       const key = tr.dataset.key;
       const mVal = Math.max(0, parseInt(tr.querySelector('.q-m')?.value || '0', 10) || 0);
       const aVal = Math.max(0, parseInt(tr.querySelector('.q-a')?.value || '0', 10) || 0);
-      const reqSame = tr.querySelector('.q-same')?.value === '1';
+      const checkedRules = Array.from(tr.querySelectorAll('.q-rule-chk:checked')).map(cb => cb.value);
+      const rules = checkedRules.length ? checkedRules : ['split_sc'];
       window.jobQuotas[key] = {
         name: tr.dataset.name || key,
         morning: mVal,
         afternoon: aVal,
-        requireSamePerson: reqSame
+        rules,
+        requireSamePerson: rules.includes('same_person')
       };
     });
     localStorage.setItem(QUOTA_STORAGE_KEY, JSON.stringify(window.jobQuotas));
     if (window.appState) window.appState.jobQuotas = window.jobQuotas;
     if (typeof window.saveState === 'function') window.saveState();
+    renderQuotasTab();
     applyAfternoonSuffixC();
-    if (typeof toast === 'function') toast('Đã lưu Định mức công việc');
-    else alert('Đã lưu Định mức công việc!');
+    if (typeof toast === 'function') toast('Đã lưu Định mức & Quy tắc làm việc');
+    else alert('Đã lưu Định mức & Quy tắc làm việc!');
   };
 
   window.resetQuotasDefault = function() {
@@ -3633,28 +3663,89 @@ initHeader();
     applyAfternoonSuffixC();
   };
 
+  function renderRulesNote(rules) {
+    const badges = rules.map(r => {
+      const bg = r === 'morning_only' ? '#e0f2fe' : (r === 'afternoon_only' ? '#fef3c7' : (r === 'same_person' ? '#dcfce7' : '#f1f5f9'));
+      const fg = r === 'morning_only' ? '#0369a1' : (r === 'afternoon_only' ? '#92400e' : (r === 'same_person' ? '#166534' : '#334155'));
+      return `<span style="display:inline-block;padding:1px 6px;margin:1px;border-radius:999px;background:${bg};color:${fg};font-size:11px;font-weight:700;">${RULE_LABELS[r] || r}</span>`;
+    }).join('');
+    const extra = rules.includes('afternoon_only') ? ' <span style="font-size:11px;color:#64748b;">(Gắn <b>(C)</b> khi chuyển ca)</span>' : '';
+    return badges + extra;
+  }
+
+  function collectSchedulePositionsExact() {
+    const items = [];
+    const seen = new Set();
+    const tbl = document.getElementById('scheduleTable');
+    if (tbl) {
+      tbl.querySelectorAll('tbody tr').forEach(tr => {
+        if (tr.classList.contains('nghi-row')) return;
+        const posTd = tr.querySelector('td.pos-name');
+        if (!posTd) return;
+        const rawLabel = (posTd.textContent || '').replace(/\s+/g, ' ').trim();
+        if (!rawLabel) return;
+        const up = rawLabel.toUpperCase();
+        if (up.startsWith('NGHỈ') || up.includes('NGHỈ PHÉP') || up.includes('ĐI HỌC') || up.includes('CÔNG TÁC')) return;
+        const key = up.replace(/[^A-Z0-9À-Ỹ]+/gi, '_').replace(/^_+|_+$/g, '');
+        if (seen.has(up)) return;
+        seen.add(up);
+        const existing = window.jobQuotas && (window.jobQuotas[key] || Object.values(window.jobQuotas).find(q => (q.name || '').toUpperCase() === up));
+        items.push({
+          key,
+          name: rawLabel,
+          morning: existing ? (existing.morning ?? 0) : 0,
+          afternoon: existing ? (existing.afternoon ?? 0) : 0,
+          rules: existing ? normalizeRules(existing) : ['split_sc']
+        });
+      });
+    }
+    if (items.length > 0) return items;
+    return Object.entries(window.jobQuotas || {})
+      .filter(([k, q]) => {
+        const up = String((q && q.name) || k).toUpperCase();
+        return !up.startsWith('NGHỈ') && !up.includes('NGHỈ PHÉP') && !up.includes('ĐI HỌC') && !up.includes('CÔNG TÁC');
+      })
+      .map(([key, q]) => ({
+        key,
+        name: q.name || key,
+        morning: q.morning ?? 0,
+        afternoon: q.afternoon ?? 0,
+        rules: normalizeRules(q)
+      }));
+  }
+
   function renderQuotasTab() {
     const tbody = document.querySelector('#quotaTable tbody');
     if (!tbody) return;
     const loggedIn = hasValidSession();
     const dis = loggedIn ? '' : 'disabled';
-    tbody.innerHTML = Object.entries(window.jobQuotas).map(([key, q]) => `
-      <tr data-key="${key}" data-name="${q.name}">
-        <td><b>${q.name}</b></td>
-        <td><input type="number" min="0" max="20" class="q-m" value="${q.morning ?? 0}" style="width:66px;" ${dis}></td>
-        <td><input type="number" min="0" max="20" class="q-a" value="${q.afternoon ?? 0}" style="width:66px;" ${dis}></td>
-        <td>
-          <select class="q-same" ${dis}>
-            <option value="1" ${q.requireSamePerson ? 'selected' : ''}>Bắt buộc 1 người làm Sáng & Chiều</option>
-            <option value="0" ${!q.requireSamePerson ? 'selected' : ''}>Cho phép tách Sáng 1 người / Chiều 1 người</option>
-          </select>
-        </td>
-        <td style="font-size:12px;color:#475569;">${q.requireSamePerson ? 'Nếu sáng làm nơi khác, chiều sang đây gắn <b>(C)</b>' : 'Tách ca bình thường'}</td>
-      </tr>
-    `).join('');
+    const ruleOrder = ['same_person', 'split_sc', 'morning_only', 'afternoon_only'];
+    const items = collectSchedulePositionsExact();
+
+    tbody.innerHTML = items.map(q => {
+      const rules = normalizeRules(q);
+      const checksHtml = ruleOrder.map(rk => {
+        const chk = rules.includes(rk) ? 'checked' : '';
+        return (
+          '<label style="display:inline-flex;align-items:center;gap:4px;margin:2px 8px 2px 0;font-size:12px;cursor:' +
+          (loggedIn ? 'pointer' : 'not-allowed') +
+          ';"><input type="checkbox" class="q-rule-chk" value="' + rk + '" ' + chk + ' ' + dis + '>' +
+          RULE_LABELS[rk] + '</label>'
+        );
+      }).join('');
+
+      return (
+        '<tr data-key="' + q.key + '" data-name="' + q.name + '">' +
+        '<td><b>' + q.name + '</b></td>' +
+        '<td><input type="number" min="0" max="20" class="q-m" value="' + (q.morning ?? 0) + '" style="width:66px;" ' + dis + '></td>' +
+        '<td><input type="number" min="0" max="20" class="q-a" value="' + (q.afternoon ?? 0) + '" style="width:66px;" ' + dis + '></td>' +
+        '<td style="min-width:260px;">' + checksHtml + '</td>' +
+        '<td style="font-size:12px;color:#475569;">' + renderRulesNote(rules) + '</td>' +
+        '</tr>'
+      );
+    }).join('');
   }
 
-  // Gắn hậu tố (C) cho nhân viên làm buổi chiều ở vị trí khác (VD: Vinh sáng Nhận bệnh Phụ, chiều Lên mẫu - Lưu mẫu Sinh Hóa -> Vinh (C))
   function applyAfternoonSuffixC() {
     const st = window.appState;
     const tbl = document.getElementById('scheduleTable');
@@ -3666,14 +3757,12 @@ initHeader();
     const wk = (typeof window.weekKey === 'function') ? window.weekKey(w) : `${y}-${String(m).padStart(2,'0')}-W${w}`;
     const weekCells = (st.cells && st.cells[wk]) || {};
 
-    // Tìm các nhân viên sáng ở NHẬN BỆNH — PHỤ theo từng ngày 0..6
     const morningNbPhuByDay = {};
     for (let d = 0; d < 7; d++) {
       const list = Array.isArray(weekCells[`NB_PHU_${d}`]) ? weekCells[`NB_PHU_${d}`] : [];
       morningNbPhuByDay[d] = new Set(list.map(x => String(x || '').trim().toLowerCase()));
     }
 
-    // Duyệt các ô trong #scheduleTable: nếu tên khớp người sáng Nhận bệnh Phụ và vị trí thuộc danh sách gắn (C) (hoặc không phải NB_PHU)
     tbl.querySelectorAll('tbody tr').forEach(tr => {
       if (tr.classList.contains('nghi-row')) return;
       const posText = (tr.querySelector('td.pos-name')?.textContent || '').trim().toUpperCase();
@@ -3713,7 +3802,6 @@ initHeader();
         if (v) v.classList.remove('hidden');
         renderQuotasTab();
       };
-      // Chèn ngay sau tab Thống kê công nếu có
       const statsTab = Array.from(tabsWrap.querySelectorAll('button')).find(b => (b.textContent || '').includes('Thống kê công'));
       if (statsTab && statsTab.nextSibling) tabsWrap.insertBefore(btn, statsTab.nextSibling);
       else tabsWrap.appendChild(btn);
@@ -3728,9 +3816,9 @@ initHeader();
         <div class="quota-card">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
             <div>
-              <h3 style="margin:0;color:#0f766e;">ĐỊNH MỨC CÔNG VIỆC (SÁNG / CHIỀU &amp; RÀNG BUỘC 1 NGƯỜI)</h3>
+              <h3 style="margin:0;color:#0f766e;">ĐỊNH MỨC CÔNG VIỆC (SÁNG / CHIỀU &amp; ĐA QUY TẮC LÀM VIỆC)</h3>
               <div style="font-size:12.5px;color:#475569;margin-top:2px;">
-                Ví dụ: <b>Vinh</b> sáng Nhận bệnh Phụ, chiều sang Lên mẫu - Lưu mẫu Sinh Hóa sẽ hiển thị <b>Vinh (C)</b>.
+                Mỗi vị trí có thể tick <b>nhiều quy tắc</b> cùng lúc (VD: <i>Chỉ làm sáng</i>, <i>Chỉ làm chiều</i>, <i>Bắt buộc 1 người làm Sáng &amp; Chiều</i>, <i>Tách Sáng/Chiều</i>).
               </div>
             </div>
             <div style="display:flex;gap:8px;">
@@ -3745,7 +3833,7 @@ initHeader();
                   <th>VỊ TRÍ / CÔNG VIỆC</th>
                   <th>SÁNG (NGƯỜI)</th>
                   <th>CHIỀU (NGƯỜI)</th>
-                  <th>QUY TẮC LÀM VIỆC</th>
+                  <th>QUY TẮC LÀM VIỆC (CHỌN NHIỀU)</th>
                   <th>GHI CHÚ (C)</th>
                 </tr>
               </thead>
@@ -3759,7 +3847,6 @@ initHeader();
     }
   }
 
-  // Đưa jobQuotas vào file đồng bộ JSON chung nếu có
   const origBuild = window.buildUnifiedBackupJson;
   if (typeof origBuild === 'function') {
     window.buildUnifiedBackupJson = async function() {
@@ -3775,6 +3862,13 @@ initHeader();
   });
   setTimeout(() => { ensureQuotaTabAndView(); applyAfternoonSuffixC(); }, 300);
   setInterval(applyAfternoonSuffixC, 1500);
+
+  window.getPositionRules = function(posKeyOrName) {
+    const qAll = window.jobQuotas || {};
+    const up = String(posKeyOrName || '').trim().toUpperCase();
+    const found = qAll[up] || Object.values(qAll).find(q => String((q && q.name) || '').toUpperCase() === up);
+    return found ? normalizeRules(found) : ['split_sc'];
+  };
 })();
 </script>
 
