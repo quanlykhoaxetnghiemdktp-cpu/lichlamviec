@@ -2828,5 +2828,36 @@ initHeader();
 })();
 </script>
 
+
+<script id="seedWeek1DocxScript">
+(function seedWeek1FromDocx() {
+  const W1_KEY = '2027-01-W1';
+  const W1_DATA = {"TRUC_0": ["Vinh", "Anh", "My", "Nhi"], "TRUC_1": ["Huệ", "Hằng", "Thoa.L", "Thiện"], "TRUC_2": ["Vi", "Trúc", "Mơ", "Vương", "B.Ngọc"], "TRUC_3": ["Giao", "Huấn", "H.Nhiên", "Chinh"], "TRUC_4": ["Quang", "Ngoan", "Đang", "Nguyên"], "TRUC_5": ["Oanh", "Yến", "An", "N.Phúc"], "TRUC_6": ["Vinh", "Anh", "My", "Nhi"], "RA_TRUC_0": ["Oanh", "Yến", "An", "N.Phúc"], "RA_TRUC_1": ["Vinh", "Anh", "My", "Nhi"], "RA_TRUC_2": ["Huệ", "Hằng", "Thoa.L", "Thiện"], "RA_TRUC_3": ["Vi", "Trúc", "Mơ", "Vương", "B.Ngọc"], "RA_TRUC_4": ["Giao", "Huấn", "H.Nhiên", "Chinh"], "RA_TRUC_5": ["DV: tua Vi"], "RA_TRUC_6": [], "NB_CHINH_0": ["T.Anh", "Vương"], "NB_CHINH_1": ["Huấn", "M.Ngọc"], "NB_CHINH_2": ["Nguyên", "H.Phúc"], "NB_CHINH_3": ["Trinh", "T.Anh"], "NB_CHINH_4": ["N.Phúc", "Nghĩa"], "NB_CHINH_5": [], "NB_CHINH_6": [], "NB_PHU_0": ["Hương"], "NB_PHU_1": ["Nguyên", "Liên"], "NB_PHU_2": ["T.Anh", "Oanh"], "NB_PHU_3": ["Hương", "Liên"], "NB_PHU_4": ["Mơ", "Liên"], "NB_PHU_5": [], "NB_PHU_6": [], "BAM_DUONG_0": ["Vi"], "BAM_DUONG_1": ["H.Nhiên"], "BAM_DUONG_2": ["Ngoan"], "BAM_DUONG_3": ["N.Phúc"], "BAM_DUONG_4": ["T.Anh"], "BAM_DUONG_5": [], "BAM_DUONG_6": [], "IN_KQ_0": ["Ng.Trú"], "IN_KQ_1": ["Huệ", "Hằng"], "IN_KQ_2": ["Vương", "H.Phúc"], "IN_KQ_3": ["Vinh", "Hương"], "IN_KQ_4": ["Thiện", "H.Phúc"], "IN_KQ_5": ["Thiện", "Huệ"], "IN_KQ_6": [], "NHAN_MAU_CHIEU_0": ["Vi", "Hương"], "NHAN_MAU_CHIEU_1": ["Nguyên", "H.Phúc"], "NHAN_MAU_CHIEU_2": ["T.Anh", "Hương"], "NHAN_MAU_CHIEU_3": ["Thiện", "Liên"], "NHAN_MAU_CHIEU_4": ["T.Anh", "Thiện"], "NHAN_MAU_CHIEU_5": [], "NHAN_MAU_CHIEU_6": [], "SHPT_0": ["Hân", "Lang", "C.Nhiên"], "SHPT_1": ["Hân", "Lang", "C.Nhiên"], "SHPT_2": ["Hân", "Lang", "C.Nhiên"], "SHPT_3": ["Lang", "Hân", "C.Nhiên"], "SHPT_4": ["Lang", "Hân", "C.Nhiên"], "SHPT_5": [], "SHPT_6": [], "GIUN_0": ["Đang"], "GIUN_1": ["Đang"], "GIUN_2": ["Đang"], "GIUN_3": ["Đang"], "GIUN_4": ["Trinh"], "GIUN_5": [], "GIUN_6": [], "SH_TRUC_0": ["My/H.Phúc", "Anh"], "SH_TRUC_1": ["Thoa.L", "Thiện"], "SH_TRUC_2": ["Vương", "Trúc/B.Ngọc"], "SH_TRUC_3": ["Giao", "Chinh/M.Ngọc"], "SH_TRUC_4": ["Đang", "Quang"], "SH_TRUC_5": [], "SH_TRUC_6": [], "SH_LY_TAM_0": ["Huấn", "Nghĩa"], "SH_LY_TAM_1": ["Nghĩa", "Oanh"], "SH_LY_TAM_2": ["M.Ngọc", "Thảo"], "SH_LY_TAM_3": ["Hằng", "Quang"], "SH_LY_TAM_4": ["Hằng", "San"], "SH_LY_TAM_5": [], "SH_LY_TAM_6": [], "SH_MD_0": ["M.Ngọc"], "SH_MD_1": ["Hương"], "SH_MD_2": ["Quang"], "SH_MD_3": ["Nghĩa"], "SH_MD_4": ["M.Ngọc"], "SH_MD_5": [], "SH_MD_6": [], "QC_0": ["Giao"], "QC_1": ["Vi"], "QC_2": ["Huấn"], "QC_3": ["Vinh"], "QC_4": ["Vinh"], "QC_5": [], "QC_6": [], "SH_LUU_MAU_0": ["Huấn"], "SH_LUU_MAU_1": ["Nghĩa"], "SH_LUU_MAU_2": ["M.Ngọc"], "SH_LUU_MAU_3": ["Hằng"], "SH_LUU_MAU_4": ["Hằng"], "SH_LUU_MAU_5": [], "SH_LUU_MAU_6": [], "CONG_SO_0": ["San"], "CONG_SO_1": ["San", "Thảo"], "CONG_SO_2": ["San", "Thảo"], "CONG_SO_3": ["Thảo"], "CONG_SO_4": ["Thảo", "San"], "CONG_SO_5": [], "CONG_SO_6": [], "HH_TRUC_0": ["Vinh", "Nhi"], "HH_TRUC_1": ["Huệ", "Hằng"], "HH_TRUC_2": ["Vi", "Mơ"], "HH_TRUC_3": ["H.Nhiên", "Huấn"], "HH_TRUC_4": ["Ngoan/Hương", "Nguyên"], "HH_TRUC_5": [], "HH_TRUC_6": [], "HH_CHAY_MAU_0": ["Nguyên"], "HH_CHAY_MAU_1": ["N.Phúc"], "HH_CHAY_MAU_2": ["Nghĩa"], "HH_CHAY_MAU_3": ["Huệ", "M.Ngọc"], "HH_CHAY_MAU_4": ["H.Phúc"], "HH_CHAY_MAU_5": [], "HH_CHAY_MAU_6": [], "HH_PHAT_MAU_0": ["H.Phúc"], "HH_PHAT_MAU_1": ["Liên"], "HH_PHAT_MAU_2": ["Liên"], "HH_PHAT_MAU_3": ["Hương"], "HH_PHAT_MAU_4": ["Hương"], "HH_PHAT_MAU_5": [], "HH_PHAT_MAU_6": [], "HH_NUOC_TIEU_0": ["B.Ngọc", "Nghĩa"], "HH_NUOC_TIEU_1": ["Giao"], "HH_NUOC_TIEU_2": ["N.Phúc"], "HH_NUOC_TIEU_3": ["Nguyên"], "HH_NUOC_TIEU_4": ["Yến"], "HH_NUOC_TIEU_5": [], "HH_NUOC_TIEU_6": [], "HH_GUI_MAU_0": ["Liên"], "HH_GUI_MAU_1": ["T.Anh"], "HH_GUI_MAU_2": ["Trinh"], "HH_GUI_MAU_3": ["San"], "HH_GUI_MAU_4": ["B.Ngọc"], "HH_GUI_MAU_5": [], "HH_GUI_MAU_6": [], "HH_DOC_LAME_0": ["Huệ"], "HH_DOC_LAME_1": ["Oanh"], "HH_DOC_LAME_2": ["Giao"], "HH_DOC_LAME_3": ["Huệ"], "HH_DOC_LAME_4": ["Huệ"], "HH_DOC_LAME_5": [], "HH_DOC_LAME_6": [], "HH_LUU_MAU_0": ["Nguyên"], "HH_LUU_MAU_1": ["N.Phúc"], "HH_LUU_MAU_2": ["Nghĩa"], "HH_LUU_MAU_3": ["M.Ngọc"], "HH_LUU_MAU_4": ["H.Phúc"], "HH_LUU_MAU_5": [], "HH_LUU_MAU_6": [], "KHO_VT_HC_0": ["Chí", "B.Ngọc"], "KHO_VT_HC_1": ["B.Ngọc"], "KHO_VT_HC_2": ["X.Anh"], "KHO_VT_HC_3": ["X.Anh"], "KHO_VT_HC_4": ["X.Anh"], "KHO_VT_HC_5": [], "KHO_VT_HC_6": [], "HANH_CHINH_0": ["Hiển", "Mai", "Minh"], "HANH_CHINH_1": ["Hiển", "Minh", "Chí"], "HANH_CHINH_2": ["Hiển", "Minh", "Chí"], "HANH_CHINH_3": ["Hiển", "Minh", "Chí", "Mai"], "HANH_CHINH_4": ["Hiển", "Minh", "Chí", "Mai", "Mơ"], "HANH_CHINH_5": [], "HANH_CHINH_6": [], "QLCL_0": ["Quang"], "QLCL_1": ["Vương", "Quang", "Ngoan", "H.Nhiên"], "QLCL_2": ["Vi", "Nhi", "Vinh", "H.Nhiên", "Ngoan", "Giao"], "QLCL_3": ["Oanh", "Ngoan", "Quang", "Nhi"], "QLCL_4": ["Oanh", "Vi", "Nhi", "Chăm"], "QLCL_5": [], "QLCL_6": [], "VS_0": ["Trúc", "Ngoan", "Chinh"], "VS_1": ["Trúc", "Chinh", "An"], "VS_2": ["An", "Chinh", "Trúc"], "VS_3": ["Chinh", "An", "Thoa.L"], "VS_4": ["An", "Thoa.L", "Ngoan"], "VS_5": [], "VS_6": [], "DI_HOC_0": [], "DI_HOC_1": [], "DI_HOC_2": ["My"], "DI_HOC_3": ["My"], "DI_HOC_4": ["My"], "DI_HOC_5": [], "DI_HOC_6": [], "CONG_TAC_0": ["Diệp", "Trang"], "CONG_TAC_1": ["Diệp", "Trang"], "CONG_TAC_2": ["Diệp", "Trang"], "CONG_TAC_3": ["Diệp", "Trang"], "CONG_TAC_4": ["Diệp", "Trang"], "CONG_TAC_5": [], "CONG_TAC_6": []};
+
+  function applySeed(force) {
+    if (!window.appState) return;
+    window.appState.currentYear = 2027;
+    window.appState.currentMonth = 1;
+    window.appState.currentWeek = 1;
+    if (!window.appState.cells) window.appState.cells = {};
+    const existing = window.appState.cells[W1_KEY];
+    const isEmpty = !existing || Object.keys(existing).length === 0;
+    if (force || isEmpty) {
+      window.appState.cells[W1_KEY] = JSON.parse(JSON.stringify(W1_DATA));
+      if (typeof window.renderSchedule === 'function') window.renderSchedule();
+      if (typeof window.saveState === 'function') window.saveState();
+    }
+  }
+
+  window.seedWeek1DocxNow = function() {
+    applySeed(true);
+    alert('Đã nạp sẵn dữ liệu Tuần 1 (04/01/2027 - 10/01/2027) theo file Word!');
+  };
+
+  document.addEventListener('DOMContentLoaded', () => setTimeout(() => applySeed(false), 200));
+  setTimeout(() => applySeed(false), 800);
+})();
+</script>
+
 </body>
 </html>
