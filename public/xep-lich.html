@@ -621,6 +621,35 @@ body.guest-mode #schedLeaveSection {
 }
 </style>
 
+
+<style id="stickyDaysHeaderStyle">
+#view-schedule table th,
+#schedLeaveTable th,
+.matrix-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 35;
+  background: #f1f5f9;
+  box-shadow: inset 0 -1px 0 #334155;
+}
+#schedLeaveTable th {
+  background: #ede9fe;
+  color: #4c1d95;
+}
+#schedLeaveSection {
+  margin-top: 0 !important;
+  border-top: none !important;
+  border-radius: 0 0 10px 10px !important;
+}
+#schedLeaveTable thead {
+  display: none;
+}
+#schedLeaveTable td.grp-col {
+  text-transform: uppercase;
+  font-weight: 800;
+}
+</style>
+
 </head>
 <body>
 <div id="portalSwitchBar" style="background:#0f172a;color:#fff;padding:7px 16px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:12.5px;">
@@ -2196,7 +2225,10 @@ function renderAccountsTab() {
   let h = '<thead><tr><th>Tài khoản</th><th>Vai trò / Quyền</th><th>Thao tác</th></tr></thead><tbody>';
   Object.entries(cloudAccounts || {}).forEach(([u, acc]) => {
     const perms = acc.isAdmin ? 'Super Admin (toàn quyền)' : Object.keys(acc.perms||{}).filter(k=>acc.perms[k]).join(', ');
-    h += `<tr><td><b>${u}</b></td><td>${perms}</td><td>${u==='admin'?'Mặc định':`<button class="sm danger" onclick="deleteAccCloud('${u}')">Xóa</button>`}</td></tr>`;
+    h += `<tr><td><b>${u}</b></td><td>${perms}</td><td>
+      <button class="sm" style="background:#d97706;color:#fff;border:none;border-radius:6px;padding:4px 8px;cursor:pointer;font-weight:600;margin-right:4px;" onclick="openChangePassFor('${u}')">Đổi mật khẩu</button>
+      ${u==='admin'?'':`<button class="sm danger" onclick="deleteAccCloud('${u}')">Xóa</button>`}
+    </td></tr>`;
   });
   tbl.innerHTML = h + '</tbody>';
 }
@@ -2443,6 +2475,20 @@ initHeader();
     bar.appendChild(b);
   }
 
+  
+  window.openChangePassFor = function(username) {
+    const sel = document.getElementById('cpUserSel');
+    if (sel) {
+      const list = (typeof cloudAccounts === 'object' && cloudAccounts) ? Object.keys(cloudAccounts) : ['admin'];
+      sel.innerHTML = list.map(u => `<option value="${u}">${u}</option>`).join('');
+      sel.value = username || 'admin';
+    }
+    document.getElementById('cpOldInp').value = '';
+    document.getElementById('cpNewInp').value = '';
+    document.getElementById('cpConfirmInp').value = '';
+    document.getElementById('adminPassModal').style.display = 'flex';
+  };
+
   window.openAdminChangePass = async function() {
     const sel = document.getElementById('cpUserSel');
     if (sel) {
@@ -2537,14 +2583,22 @@ initHeader();
 
 <script id="scheduleLeaveSectionScript">
 (function initScheduleLeaveSection() {
+  function cleanUpper(str) {
+    return String(str || '')
+      .replace(/\([^)]*\)/g, '')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .toUpperCase();
+  }
+
   const LEAVE_GROUPS = [
-    { key: "Nghỉ phép sáng chiều", label: "Nghỉ phép sáng chiều", mode: "leave" },
-    { key: "Nghỉ phép chiều", label: "Nghỉ phép chiều", mode: "leave" },
-    { key: "Nghỉ sáng phép chiều bù", label: "Nghỉ sáng phép chiều bù", mode: "leave" },
-    { key: "Nghỉ chiều bù", label: "Nghỉ chiều bù", mode: "leave" },
-    { key: "NGHI_DAI_HAN", label: "Nghỉ dài hạn (mặc định theo nhóm)", mode: "group" },
-    { key: "DI_HOC", label: "Đi học (người xếp lịch xếp)", mode: "sched" },
-    { key: "CONG_TAC", label: "Công tác (người xếp lịch xếp)", mode: "sched" }
+    { key: "Nghỉ phép sáng chiều", label: cleanUpper("Nghỉ phép sáng chiều"), mode: "leave" },
+    { key: "Nghỉ phép chiều", label: cleanUpper("Nghỉ phép chiều"), mode: "leave" },
+    { key: "Nghỉ sáng phép chiều bù", label: cleanUpper("Nghỉ sáng phép chiều bù"), mode: "leave" },
+    { key: "Nghỉ chiều bù", label: cleanUpper("Nghỉ chiều bù"), mode: "leave" },
+    { key: "NGHI_DAI_HAN", label: cleanUpper("Nghỉ dài hạn"), mode: "group" },
+    { key: "DI_HOC", label: cleanUpper("Đi học"), mode: "sched" },
+    { key: "CONG_TAC", label: cleanUpper("Công tác"), mode: "sched" }
   ];
   let _cachedLeaves = [];
 
@@ -2586,24 +2640,21 @@ initHeader();
   function getLongLeaveFromGroup() {
     const out = [];
     const st = window.appState;
-    if (!st) return out;
-    // Scan appState.groups for "Nghỉ dài hạn"
-    if (st.groups && typeof st.groups === 'object') {
-      if (Array.isArray(st.groups)) {
-        st.groups.forEach(g => {
-          const name = String((g && (g.name || g.title || g.id)) || '').toLowerCase();
-          if (name.includes('dài hạn') || name.includes('dai han')) {
-            const members = g.members || g.employees || g.list || [];
-            if (Array.isArray(members)) members.forEach(m => { if (m && !out.includes(m)) out.push(m); });
-          }
-        });
-      } else {
-        Object.entries(st.groups).forEach(([k, v]) => {
-          if (String(k).toLowerCase().includes('dài hạn') || String(k).toLowerCase().includes('dai han')) {
-            if (Array.isArray(v)) v.forEach(m => { if (m && !out.includes(m)) out.push(m); });
-          }
-        });
-      }
+    if (!st || !st.groups) return out;
+    if (Array.isArray(st.groups)) {
+      st.groups.forEach(g => {
+        const name = String((g && (g.name || g.title || g.id)) || '').toLowerCase();
+        if (name.includes('dài hạn') || name.includes('dai han')) {
+          const members = g.members || g.employees || g.list || [];
+          if (Array.isArray(members)) members.forEach(m => { if (m && !out.includes(m)) out.push(m); });
+        }
+      });
+    } else if (typeof st.groups === 'object') {
+      Object.entries(st.groups).forEach(([k, v]) => {
+        if (String(k).toLowerCase().includes('dài hạn') || String(k).toLowerCase().includes('dai han')) {
+          if (Array.isArray(v)) v.forEach(m => { if (m && !out.includes(m)) out.push(m); });
+        }
+      });
     }
     return out;
   }
@@ -2615,7 +2666,7 @@ initHeader();
     if (!sec) {
       sec = document.createElement('div');
       sec.id = 'schedLeaveSection';
-      sec.innerHTML = '<h4><span>NGHỈ (Phép / Bù • Nghỉ dài hạn • Đi học • Công tác)</span><span style="font-size:11.5px;font-weight:normal;color:#475569;">Xanh: Đã duyệt • Vàng: Chờ duyệt • Xám: Mặc định theo nhóm • Xanh dương: Đi học/Công tác</span></h4><div id="schedLeaveTableWrap"></div>';
+      sec.innerHTML = '<div id="schedLeaveTableWrap"></div>';
       viewSched.appendChild(sec);
     }
     return sec;
@@ -2623,7 +2674,7 @@ initHeader();
 
   window.editSchedLeaveRow = function(rowKey, weekKey, dayIdx, label) {
     if (!hasValidSession()) {
-      alert('Bạn phải đăng nhập tài khoản xếp lịch mới được xếp Đi học / Công tác!');
+      alert('Bạn phải đăng nhập tài khoản xếp lịch mới được xếp ' + label + '!');
       return;
     }
     if (!window.appState) return;
@@ -2631,8 +2682,7 @@ initHeader();
     if (!window.appState.grid[weekKey]) window.appState.grid[weekKey] = {};
     const cellKey = rowKey + '_' + dayIdx;
     const cur = Array.isArray(window.appState.grid[weekKey][cellKey]) ? window.appState.grid[weekKey][cellKey] : [];
-    const nextStr = prompt(`${label} — Ngày thứ ${dayIdx + 2}
-Nhập tên nhân viên (cách nhau bằng dấu phẩy):`, cur.join(', '));
+    const nextStr = prompt(`${label} — Ngày thứ ${dayIdx + 2}\nNhập tên nhân viên (cách nhau bằng dấu phẩy):`, cur.join(', '));
     if (nextStr === null) return;
     window.appState.grid[weekKey][cellKey] = nextStr.split(',').map(s => s.trim()).filter(Boolean);
     if (typeof window.saveState === 'function') window.saveState();
@@ -2651,25 +2701,27 @@ Nhập tên nhân viên (cách nhau bằng dấu phẩy):`, cur.join(', '));
     const longLeaveList = getLongLeaveFromGroup();
     const loggedIn = hasValidSession();
 
-    let html = '<table id="schedLeaveTable"><thead><tr><th>LOẠI NGHỈ</th>' +
+    let html = '<table id="schedLeaveTable"><thead><tr><th>PHÒNG</th><th>VỊ TRÍ</th>' +
       dates.map((d, i) => `<th>${days[i]}<br><span style="font-weight:normal;font-size:11px;">${d.getDate()}/${d.getMonth()+1}</span></th>`).join('') +
       '</tr></thead><tbody>';
 
-    LEAVE_GROUPS.forEach(row => {
-      html += `<tr><td class="grp-col">${row.label}</td>`;
+    LEAVE_GROUPS.forEach((row, idx) => {
+      const deptCell = idx === 0
+        ? `<td class="grp-col" rowspan="${LEAVE_GROUPS.length}" style="text-align:center;vertical-align:middle;">NGHỈ</td>`
+        : '';
+      html += `<tr>${deptCell}<td class="grp-col">${row.label}</td>`;
       dates.forEach((d, di) => {
         if (row.mode === 'leave') {
           const ds = isoOf(d);
           const list = _cachedLeaves.filter(lv => (lv.leaveDate === ds || lv.date === ds) && (lv.leaveType === row.key || lv.type === row.key));
           const chips = list.length ? list.map(lv => {
             const st = lv.status || 'pending';
-            const tag = st === 'approved' ? 'Đã duyệt' : (st === 'rejected' ? 'Không duyệt' : 'Chờ duyệt');
-            return `<span class="lv-chip ${st}" title="${tag}">${lv.employee}</span>`;
+            return `<span class="lv-chip ${st}">${lv.employee}</span>`;
           }).join('') : '';
           html += `<td>${chips}</td>`;
         } else if (row.mode === 'group') {
           const chips = longLeaveList.length ? longLeaveList.map(emp =>
-            `<span class="lv-chip" style="background:#e2e8f0;color:#1e293b;border-color:#94a3b8;" title="Mặc định từ nhóm Nghỉ dài hạn">${emp}</span>`
+            `<span class="lv-chip" style="background:#e2e8f0;color:#1e293b;border-color:#94a3b8;">${emp}</span>`
           ).join('') : '';
           html += `<td>${chips}</td>`;
         } else {
@@ -2683,8 +2735,7 @@ Nhập tên nhân viên (cách nhau bằng dấu phẩy):`, cur.join(', '));
           const clickAttr = loggedIn
             ? `style="cursor:pointer;" onclick="editSchedLeaveRow('${row.key}','${wk}',${di},'${row.label}')"`
             : '';
-          const hint = loggedIn ? `<div style="font-size:10px;color:#2563eb;margin-top:2px;">+ Xếp</div>` : '';
-          html += `<td ${clickAttr}>${chips}${hint}</td>`;
+          html += `<td ${clickAttr}>${chips}</td>`;
         }
       });
       html += '</tr>';
@@ -2708,6 +2759,27 @@ Nhập tên nhân viên (cách nhau bằng dấu phẩy):`, cur.join(', '));
   setTimeout(refreshLeaves, 300);
   setInterval(renderSection, 1500);
   setInterval(refreshLeaves, 30000);
+})();
+</script>
+
+
+<script id="cleanUpperPositionsScript">
+(function cleanUpperPositions() {
+  function run() {
+    const viewSched = document.getElementById('view-schedule');
+    if (!viewSched) return;
+    viewSched.querySelectorAll('td.pos-name, td.dept-side').forEach(td => {
+      if (td.closest('#schedLeaveTable')) return;
+      const orig = td.textContent || '';
+      const cleaned = orig.replace(/\([^)]*\)/g, '').replace(/\s+/g, ' ').trim().toUpperCase();
+      if (cleaned && cleaned !== orig.trim()) {
+        td.textContent = cleaned;
+      }
+    });
+  }
+  document.addEventListener('DOMContentLoaded', run);
+  setTimeout(run, 300);
+  setInterval(run, 2000);
 })();
 </script>
 
