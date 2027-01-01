@@ -651,6 +651,54 @@ body.guest-mode #view-schedule {
 }
 </style>
 
+
+<style id="v219FixStyle">
+/* Clean up PHÒNG NHẬN BỆNH CHÍNH / PHỤ cells and prevent duplicate + Chọn/Sửa */
+#scheduleTable tr.nb-row td.pos-name,
+#scheduleTable tr.nb-row td.mono {
+  vertical-align: middle;
+}
+#scheduleTable td .btn-edit-cell + .btn-edit-cell,
+#scheduleTable td button[onclick*="editCell"]:not(:last-child) {
+  display: none !important;
+}
+/* Ensure clean 4-week pills display */
+#weekPills .week-pill:nth-child(n+5),
+.week-pills .week-pill:nth-child(n+5) {
+  display: none !important;
+}
+</style>
+
+<style id="v220NbSplitStyle">
+#scheduleTable tr.nb-split-row td.nb-group-cell {
+  background: #f8fafc;
+  color: #0f172a;
+  font-weight: 800;
+  text-align: center;
+  vertical-align: middle;
+  border: 1px solid #334155;
+  width: 92px;
+  letter-spacing: 0.4px;
+}
+#scheduleTable tr.nb-split-row td.nb-sub-cell {
+  background: #ffffff;
+  color: #0f172a;
+  font-weight: 800;
+  text-align: center;
+  vertical-align: middle;
+  border: 1px solid #334155;
+  width: 84px;
+}
+#scheduleTable tr.nb-split-row td.nb-quota-cell {
+  background: #f8fafc;
+  color: #0f172a;
+  font-weight: 700;
+  text-align: center;
+  vertical-align: middle;
+  border: 1px solid #334155;
+  white-space: nowrap;
+}
+</style>
 </head>
 <body>
 <div id="portalSwitchBar" style="background:#0f172a;color:#fff;padding:7px 16px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:12.5px;">
@@ -3487,30 +3535,39 @@ initHeader();
   const QUOTA_STORAGE_KEY = 'BM_XN_006_04_QUOTAS_V218';
 
   const DEFAULT_QUOTAS = {
-    "NB_CHINH":        { name: "NHẬN BỆNH — CHÍNH",           morning: 2, afternoon: 2, requireSamePerson: true },
-    "NB_PHU":          { name: "NHẬN BỆNH — PHỤ",             morning: 2, afternoon: 0, requireSamePerson: false },
-    "BAM_DUONG":       { name: "BẤM ĐƯỜNG",                   morning: 1, afternoon: 0, requireSamePerson: false },
-    "IN_KQ":           { name: "PHÒNG IN KQ",                 morning: 1, afternoon: 0, requireSamePerson: false },
-    "NHAN_MAU_CHIEU":  { name: "NHẬN MẪU N. TRÚ CHIỀU",       morning: 0, afternoon: 1, requireSamePerson: false },
-    "SHPT":            { name: "PHÒNG SHPT",                  morning: 3, afternoon: 3, requireSamePerson: true },
-    "GIUN":            { name: "GIUN",                        morning: 1, afternoon: 1, requireSamePerson: true },
-    "SH_TRUC":         { name: "TRỰC SINH HÓA",               morning: 2, afternoon: 2, requireSamePerson: true },
-    "SH_LY_TAM":       { name: "LÊN MẪU - LƯU MẪU SINH HÓA",  morning: 2, afternoon: 2, requireSamePerson: true },
-    "SH_MD":           { name: "MIỄN DỊCH, TEST NHANH",       morning: 1, afternoon: 1, requireSamePerson: true },
-    "QC":              { name: "QC",                          morning: 1, afternoon: 1, requireSamePerson: true },
-    "SH_LUU_MAU":      { name: "LƯU MẪU SINH HÓA",            morning: 1, afternoon: 1, requireSamePerson: true },
-    "CONG_SO":         { name: "CỘNG SỔ - EXCEL",             morning: 1, afternoon: 1, requireSamePerson: false },
-    "HH_TRUC":         { name: "TRỰC HUYẾT HỌC",              morning: 2, afternoon: 2, requireSamePerson: true },
-    "HH_CHAY_MAU":     { name: "CHẠY MẪU HUYẾT HỌC",          morning: 1, afternoon: 1, requireSamePerson: true },
-    "HH_PHAT_MAU":     { name: "PHÁT MÁU",                    morning: 1, afternoon: 1, requireSamePerson: true },
-    "HH_NUOC_TIEU":    { name: "NƯỚC TIỂU, GHI SỔ",           morning: 1, afternoon: 1, requireSamePerson: false },
-    "HH_GUI_MAU":      { name: "GỬI MẪU",                     morning: 1, afternoon: 1, requireSamePerson: false },
-    "HH_DOC_LAME":     { name: "ĐỌC LAME",                    morning: 1, afternoon: 1, requireSamePerson: false },
-    "HH_LUU_MAU":      { name: "LƯU MẪU HUYẾT HỌC",           morning: 1, afternoon: 1, requireSamePerson: true },
-    "KHO_VT_HC":       { name: "KHO VT - HC",                 morning: 1, afternoon: 1, requireSamePerson: true },
-    "HANH_CHINH":      { name: "HÀNH CHÍNH",                  morning: 3, afternoon: 3, requireSamePerson: false },
-    "QLCL":            { name: "PHÒNG QLCL",                  morning: 2, afternoon: 2, requireSamePerson: false },
-    "VS":              { name: "VỆ SINH, 5S",                 morning: 2, afternoon: 0, requireSamePerson: false }
+    "TRUC":                { name: "TRỰC",                          morning: 4, afternoon: 4, requireSamePerson: true },
+    "RA_TRUC":             { name: "RA TRỰC",                       morning: 0, afternoon: 0, requireSamePerson: false },
+    "NB_CHINH":            { name: "NHẬN BỆNH — CHÍNH",             morning: 2, afternoon: 2, requireSamePerson: true },
+    "NB_PHU":              { name: "NHẬN BỆNH — PHỤ",               morning: 2, afternoon: 0, requireSamePerson: false },
+    "BAM_DUONG":           { name: "BẤM ĐƯỜNG",                     morning: 1, afternoon: 0, requireSamePerson: false },
+    "IN_KQ":               { name: "IN KẾT QUẢ NGOẠI TRÚ",          morning: 1, afternoon: 0, requireSamePerson: false },
+    "NHAN_MAU_CHIEU":      { name: "TRẢ KẾT QUẢ NGOẠI TRÚ",         morning: 0, afternoon: 1, requireSamePerson: false },
+    "SH_NHAN_MAU_NOI_TRU": { name: "NHẬN MẪU NỘI TRÚ",              morning: 1, afternoon: 1, requireSamePerson: true },
+    "SH_IN_KQ_NOI_TRU":    { name: "IN KẾT QUẢ NỘI TRÚ",            morning: 1, afternoon: 1, requireSamePerson: true },
+    "SH_TRUC":             { name: "TRỰC SINH HÓA",                 morning: 2, afternoon: 2, requireSamePerson: true },
+    "SH_LY_TAM":           { name: "LÊN MẪU - LƯU MẪU SINH HÓA",    morning: 2, afternoon: 1, requireSamePerson: true },
+    "SH_MD":               { name: "MIỄN DỊCH, TEST NHANH",         morning: 2, afternoon: 2, requireSamePerson: true },
+    "QC":                  { name: "QC",                            morning: 1, afternoon: 1, requireSamePerson: true },
+    "SH_LUU_MAU":          { name: "LƯU MẪU SINH HÓA",              morning: 1, afternoon: 1, requireSamePerson: true },
+    "CONG_SO":             { name: "CỘNG SỔ - ZALO - CỘNG VT HC SH", morning: 1, afternoon: 1, requireSamePerson: false },
+    "TNT_KSK":             { name: "THẬN NHÂN TẠO - KHÁM SỨC KHỎE", morning: 0, afternoon: 0, requireSamePerson: false },
+    "HH_TRUC":             { name: "TRỰC HUYẾT HỌC",                morning: 2, afternoon: 2, requireSamePerson: true },
+    "HH_PHAT_MAU":         { name: "PHÁT MÁU",                      morning: 1, afternoon: 1, requireSamePerson: true },
+    "HH_CHAY_MAU":         { name: "CHẠY MẪU, LƯU MẪU HH",          morning: 1, afternoon: 1, requireSamePerson: true },
+    "HH_NUOC_TIEU":        { name: "NƯỚC TIỂU, CỘNG VT HC HH",      morning: 1, afternoon: 1, requireSamePerson: false },
+    "HH_GUI_MAU":          { name: "GỬI MẪU, CỘNG MÁU",             morning: 1, afternoon: 1, requireSamePerson: false },
+    "HH_DOC_LAME":         { name: "ĐỌC LAME",                      morning: 1, afternoon: 1, requireSamePerson: false },
+    "GIUN":                { name: "PHÒNG GIUN",                    morning: 1, afternoon: 1, requireSamePerson: true },
+    "VS_PHONG":            { name: "PHÒNG VI SINH",                 morning: 2, afternoon: 2, requireSamePerson: true },
+    "SHPT":                { name: "PHÒNG SINH HỌC PHÂN TỬ",        morning: 2, afternoon: 2, requireSamePerson: true },
+    "LANH_DAO":            { name: "LÃNH ĐẠO",                      morning: 1, afternoon: 1, requireSamePerson: true },
+    "BHYT":                { name: "BHYT",                          morning: 0, afternoon: 0, requireSamePerson: false },
+    "QLCL":                { name: "QUẢN LÝ CHẤT LƯỢNG",            morning: 0, afternoon: 0, requireSamePerson: false },
+    "KHO_VT_HC":           { name: "KHO VẬT TƯ - HÓA CHẤT",         morning: 1, afternoon: 1, requireSamePerson: true },
+    "HANH_CHINH":          { name: "HÀNH CHÍNH",                    morning: 3, afternoon: 3, requireSamePerson: false },
+    "VS":                  { name: "VỆ SINH, 5S",                   morning: 0, afternoon: 0, requireSamePerson: false },
+    "DI_HOC":              { name: "ĐI HỌC",                        morning: 0, afternoon: 0, requireSamePerson: false },
+    "CONG_TAC":            { name: "CÔNG TÁC",                      morning: 0, afternoon: 0, requireSamePerson: false }
   };
 
   function loadQuotas() {
@@ -3716,6 +3773,244 @@ initHeader();
   });
   setTimeout(() => { ensureQuotaTabAndView(); applyAfternoonSuffixC(); }, 300);
   setInterval(applyAfternoonSuffixC, 1500);
+})();
+</script>
+
+<script id="v219FixScript">
+(function initV219Fix() {
+  function fixScheduleDom() {
+    const tbl = document.getElementById('scheduleTable');
+    if (!tbl) return;
+
+    // 1. Remove any stray/duplicate "+ Chọn/Sửa" buttons inside a single td
+    tbl.querySelectorAll('td').forEach(td => {
+      const btns = Array.from(td.querySelectorAll('button')).filter(b => (b.textContent || '').includes('Chọn/Sửa'));
+      if (btns.length > 1) {
+        btns.slice(0, -1).forEach(b => b.remove());
+      }
+    });
+
+    // 2. Clean any stray blurred/garbled text nodes in PHỤ quota cell
+    tbl.querySelectorAll('td').forEach(td => {
+      const txt = (td.textContent || '').replace(/\s+/g, ' ').trim();
+      if (txt.includes('S:2 C:0') && td.childNodes.length > 1) {
+        Array.from(td.childNodes).forEach(node => {
+          if (node.nodeType === 3 && node.textContent.trim()) node.remove();
+          if (node.nodeType === 1 && node.tagName !== 'BR' && !/S:\d+\s*C:\d+/.test(node.textContent || '')) {
+            if ((node.textContent || '').trim().length <= 12 && !node.querySelector('button')) {
+              node.remove();
+            }
+          }
+        });
+      }
+    });
+
+    // 3. Keep week selector pills capped at 4 weeks (Tuần 1 .. Tuần 4)
+    const pillsWrap = document.getElementById('weekPills') || document.querySelector('.week-pills');
+    if (pillsWrap) {
+      const pills = Array.from(pillsWrap.querySelectorAll('button, .week-pill'));
+      pills.forEach((p, i) => {
+        if (i >= 4) p.style.display = 'none';
+      });
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', () => setTimeout(fixScheduleDom, 250));
+  setTimeout(fixScheduleDom, 700);
+  setInterval(fixScheduleDom, 1500);
+})();
+</script>
+
+<script id="v220NbSplitScript">
+(function initV220NbSplit() {
+  function splitNhanBenhRows() {
+    const tbl = document.getElementById('scheduleTable');
+    if (!tbl) return;
+    const tbody = tbl.querySelector('tbody');
+    if (!tbody) return;
+
+    // Locate rows belonging to NHẬN BỆNH — CHÍNH and NHẬN BỆNH — PHỤ
+    const rows = Array.from(tbody.querySelectorAll('tr'));
+    let chinhRow = null;
+    let phuRow = null;
+
+    rows.forEach(tr => {
+      if (tr.classList.contains('nghi-row')) return;
+      const txt = (tr.textContent || '').toUpperCase();
+      if (!chinhRow && txt.includes('NHẬN BỆNH') && txt.includes('CHÍNH')) chinhRow = tr;
+      else if (!phuRow && txt.includes('NHẬN BỆNH') && txt.includes('PHỤ')) phuRow = tr;
+    });
+
+    if (!chinhRow || !phuRow) return;
+
+    function formatRow(tr, subLabel, quotaText, isFirst) {
+      if (tr.dataset.v220Split === '1') return;
+      const tds = Array.from(tr.children);
+      if (tds.length < 9) return;
+
+      // Determine how many leading structural cells exist before the 7 day columns
+      const dayCells = tds.slice(-7);
+      const leading = tds.slice(0, tds.length - 7);
+
+      // Preserve dept-side cell if this is the first row and doesn't already have one
+      let deptCell = null;
+      if (isFirst) {
+        deptCell = leading.find(td => td.classList && td.classList.contains('dept-side')) || null;
+      }
+
+      // Rebuild row cleanly
+      tr.classList.add('nb-split-row');
+      const frag = document.createDocumentFragment();
+      if (deptCell) {
+        deptCell.rowSpan = 2;
+        frag.appendChild(deptCell);
+      }
+
+      const grpTd = document.createElement('td');
+      grpTd.className = 'nb-group-cell';
+      grpTd.textContent = 'NHẬN BỆNH';
+      frag.appendChild(grpTd);
+
+      const subTd = document.createElement('td');
+      subTd.className = 'nb-sub-cell';
+      subTd.textContent = subLabel;
+      frag.appendChild(subTd);
+
+      const qTd = document.createElement('td');
+      qTd.className = 'nb-quota-cell mono';
+      qTd.textContent = quotaText;
+      frag.appendChild(qTd);
+
+      dayCells.forEach(dc => frag.appendChild(dc));
+      tr.innerHTML = '';
+      tr.appendChild(frag);
+      tr.dataset.v220Split = '1';
+    }
+
+    const q = window.jobQuotas || {};
+    const cQ = q.NB_CHINH || { morning: 2, afternoon: 2 };
+    const pQ = q.NB_PHU || { morning: 2, afternoon: 0 };
+
+    formatRow(chinhRow, 'CHÍNH', `S:${cQ.morning ?? 2} / C:${cQ.afternoon ?? 2}`, true);
+    formatRow(phuRow, 'PHỤ', `S:${pQ.morning ?? 2} / C:${pQ.afternoon ?? 0}`, false);
+
+    // Fix colspan on header row if needed so 7 day columns stay aligned
+    const headRow = tbl.querySelector('thead tr');
+    if (headRow) {
+      const ths = Array.from(headRow.children);
+      if (ths.length === 10 && ths[1] && ths[1].textContent.trim().toUpperCase() === 'VỊ TRÍ') {
+        ths[1].colSpan = 2;
+      }
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', () => setTimeout(splitNhanBenhRows, 250));
+  setTimeout(splitNhanBenhRows, 750);
+  setInterval(splitNhanBenhRows, 1500);
+})();
+</script>
+
+
+<script id="v221SinhHoaNewRowsScript">
+(function initV221SinhHoaNewRows() {
+  const NEW_SH_ROWS = [
+    { key: "SH_NHAN_MAU_NOI_TRU", label: "NHẬN MẪU NỘI TRÚ" },
+    { key: "SH_IN_KQ_NOI_TRU",    label: "IN KẾT QUẢ NỘI TRÚ" }
+  ];
+
+  function hasValidSession() {
+    try {
+      const raw = sessionStorage.getItem('BM_XN_006_04_AUTH_SESSION');
+      if (!raw) return false;
+      const s = JSON.parse(raw);
+      return !!(s && s.user && (!s.expireAt || s.expireAt > Date.now()));
+    } catch (e) {
+      return false;
+    }
+  }
+
+  window.editV221ShCell = function(posKey, wk, dayIdx, label) {
+    if (!hasValidSession()) {
+      alert('Bạn phải đăng nhập tài khoản xếp lịch mới được chỉnh ' + label + '!');
+      return;
+    }
+    if (!window.appState) return;
+    if (!window.appState.cells) window.appState.cells = {};
+    if (!window.appState.cells[wk]) window.appState.cells[wk] = {};
+    const ck = `${posKey}_${dayIdx}`;
+    const cur = Array.isArray(window.appState.cells[wk][ck]) ? window.appState.cells[wk][ck] : [];
+    const nextStr = prompt(`${label} — Ngày thứ ${dayIdx + 2}\nNhập tên nhân viên (cách nhau bằng dấu phẩy):`, cur.join(', '));
+    if (nextStr === null) return;
+    window.appState.cells[wk][ck] = nextStr.split(',').map(s => s.trim()).filter(Boolean);
+    if (typeof window.saveState === 'function') window.saveState();
+    injectNewShRows();
+  };
+
+  function injectNewShRows() {
+    const tbl = document.getElementById('scheduleTable');
+    if (!tbl) return;
+    const tbody = tbl.querySelector('tbody');
+    if (!tbody) return;
+
+    // Remove previous copies to keep idempotent
+    tbody.querySelectorAll('tr.v221-sh-extra').forEach(tr => tr.remove());
+
+    // Find the PHÒNG SINH HÓA dept-side cell (rowspan)
+    const shDeptTd = Array.from(tbody.querySelectorAll('td.dept-side')).find(td =>
+      (td.textContent || '').toUpperCase().includes('SINH HÓA')
+    );
+    if (!shDeptTd) return;
+
+    const startTr = shDeptTd.parentElement;
+    const origSpan = parseInt(shDeptTd.dataset.v221OrigSpan || shDeptTd.getAttribute('rowspan') || '1', 10);
+    if (!shDeptTd.dataset.v221OrigSpan) shDeptTd.dataset.v221OrigSpan = String(origSpan);
+
+    // Locate the last row currently belonging to PHÒNG SINH HÓA
+    let insertAfterTr = startTr;
+    let cur = startTr;
+    for (let i = 1; i < origSpan; i++) {
+      if (cur && cur.nextElementSibling) {
+        cur = cur.nextElementSibling;
+        insertAfterTr = cur;
+      }
+    }
+
+    const st = window.appState || {};
+    const y = +(st.currentYear || 2027);
+    const m = +(st.currentMonth || 1);
+    const w = +(st.currentWeek || 1);
+    const wk = (typeof window.weekKey === 'function') ? window.weekKey(w) : `${y}-${String(m).padStart(2,'0')}-W${w}`;
+    const qAll = window.jobQuotas || {};
+    const loggedIn = hasValidSession();
+
+    // Expand rowspan to include the 2 new rows
+    shDeptTd.rowSpan = origSpan + NEW_SH_ROWS.length;
+
+    let anchor = insertAfterTr;
+    NEW_SH_ROWS.forEach(item => {
+      const tr = document.createElement('tr');
+      tr.className = 'v221-sh-extra';
+      const q = qAll[item.key] || { morning: 1, afternoon: 1 };
+      let html = `<td class="pos-name" style="font-weight:700;text-transform:uppercase;">${item.label}</td>`;
+      html += `<td class="mono" style="text-align:center;">S:${q.morning ?? 1} / C:${q.afternoon ?? 1}</td>`;
+      for (let d = 0; d < 7; d++) {
+        const ck = `${item.key}_${d}`;
+        const list = (st.cells && st.cells[wk] && Array.isArray(st.cells[wk][ck])) ? st.cells[wk][ck] : [];
+        const chips = list.map(emp => `<span class="emp-chip" style="display:inline-block;padding:2px 6px;margin:1px;border-radius:5px;border:1px solid #cbd5e1;background:#f8fafc;font-size:12px;">${emp}</span>`).join('');
+        const editBtn = loggedIn
+          ? `<button type="button" class="sm" style="display:block;width:100%;margin-top:2px;font-size:11px;border:1px dashed #94a3b8;background:#fff;color:#475569;border-radius:4px;cursor:pointer;" onclick="editV221ShCell('${item.key}','${wk}',${d},'${item.label}')">+ Chọn/Sửa</button>`
+          : '';
+        html += `<td style="vertical-align:top;padding:4px 5px;border:1px solid #334155;">${chips}${editBtn}</td>`;
+      }
+      tr.innerHTML = html;
+      anchor.parentNode.insertBefore(tr, anchor.nextSibling);
+      anchor = tr;
+    });
+  }
+
+  document.addEventListener('DOMContentLoaded', () => setTimeout(injectNewShRows, 300));
+  setTimeout(injectNewShRows, 800);
+  setInterval(injectNewShRows, 2000);
 })();
 </script>
 
