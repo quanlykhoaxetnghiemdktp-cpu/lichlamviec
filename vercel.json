@@ -2,7 +2,20 @@
   "regions": [
     "sin1"
   ],
+  "cleanUrls": true,
   "rewrites": [
+    {
+      "source": "/",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/portal",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/xep-lich",
+      "destination": "/xep-lich.html"
+    },
     {
       "source": "/xin-nghi",
       "destination": "/xin-nghi.html"
