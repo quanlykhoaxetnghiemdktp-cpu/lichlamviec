@@ -740,6 +740,7 @@ document.addEventListener('DOMContentLoaded', () => {
   setGuestView(v || (window.innerWidth < 760 ? 'phone' : 'pc'), true);
 });
 </script>
+<style>body:not(.readonly-mode) .emp-frame.ra-fixed{cursor:default}</style>
 </head>
 <body>
 <div id="portalSwitchBar" style="background:#0f172a;color:#fff;padding:7px 16px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:12.5px;">
@@ -971,6 +972,14 @@ document.addEventListener('DOMContentLoaded', () => {
       <div style="overflow-x:auto;"><table class="matrix-table" id="accManageTable"></table></div>
     </div>
   </div>
+
+<div id="tuaPickModal" class="modal-bg hidden" onclick="if(event.target===this) this.classList.add('hidden')">
+  <div class="modal">
+    <h3 id="tuaPickTitle" style="margin:0 0 8px;color:var(--primary);"></h3>
+    <div id="tuaPickList" class="replace-all-grid" style="max-height:60vh"></div>
+    <div style="display:flex;justify-content:flex-end;margin-top:10px;"><button onclick="document.getElementById('tuaPickModal').classList.add('hidden')">Đóng</button></div>
+  </div>
+</div>
 
 <!-- MODAL CHON NHAN VIEN CHO O LICH / NHOM / TUA -->
 <div id="cellModal" class="modal-bg hidden" onclick="if(event.target===this) closeModal()">
@@ -1376,10 +1385,65 @@ function checkNegativeAlarm() {
   }
 }
 
+// ===== CHỌN TUA & RA TRỰC TỰ ĐỘNG =====
+// Danh sách trực của một ngày bất kỳ (kể cả thuộc tuần/tháng khác)
+function trucOnDate(date) {
+  const ds = isoDate(date);
+  let scheduled = false;
+  for (const off of [0, -1, 1]) {
+    const m = new Date(date.getFullYear(), date.getMonth() + off, 1);
+    for (let w = 1; w <= 6; w++) {
+      const i = getWeekDates(m.getFullYear(), m.getMonth() + 1, w).findIndex(x => isoDate(x) === ds);
+      if (i < 0) continue;
+      const cells = appState.cells[`${m.getFullYear()}-${String(m.getMonth()+1).padStart(2,'0')}-W${w}`];
+      if (!cells || !Object.keys(cells).some(k => /^TRUC_/.test(k))) continue;
+      scheduled = true;
+      if ((cells[`TRUC_${i}`] || []).length) return cells[`TRUC_${i}`];
+    }
+  }
+  // Tuần đó chưa xếp: lấy theo vòng tua
+  return (!scheduled && appState.autoTuaRotation) ? tuaMembers(getTuaForDate(date)) : [];
+}
+function tuaMembers(t) {
+  return [...(t.members || []), ...(appState.companionEnabled ? (t.companions || []).map(c => c + ' (kèm)') : [])];
+}
+function syncRaTruc(wk) {
+  const dates = getWeekDates(appState.currentYear, appState.currentMonth, appState.currentWeek);
+  const cells = appState.cells[wk];
+  dates.forEach((date, d) => {
+    const prev = new Date(date); prev.setDate(prev.getDate() - 1);
+    cells[`RATRUC_${d}`] = [...(d ? cells[`TRUC_${d - 1}`] || [] : trucOnDate(prev))];
+  });
+}
+function isRaTruc(name, day) {
+  const list = (appState.cells[weekKey(appState.currentWeek)] || {})[`RATRUC_${day}`] || [];
+  return list.some(x => x.replace(' (kèm)', '') === name.replace(' (kèm)', ''));
+}
+function isWorkRow(id) { return typeof id === 'number' || !!EXTRA_ROWS[id]; }
+
+function openTuaPicker(d) {
+  if (!requireAuth()) return;
+  const map = weekLeaveMap(d);
+  document.getElementById('tuaPickTitle').textContent = `Chọn tua trực — ngày thứ ${d + 1} của tuần`;
+  document.getElementById('tuaPickList').innerHTML = appState.tuaList.map((t, i) => {
+    const names = tuaMembers(t).map(n => n + (map[n.replace(' (kèm)', '')] ? ' — nghỉ' : '') + (isRaTruc(n, d) ? ' — đang ra trực' : ''));
+    return `<button type="button" class="replace-btn" onclick="pickTua(${d}, ${i})"><span>${t.name}</span><span class="replace-meta">${names.join('<br>') || 'Chưa có người'}</span></button>`;
+  }).join('') + `<button type="button" class="replace-btn" onclick="pickTua(${d}, -1)"><span>Bỏ trống</span></button>`;
+  document.getElementById('tuaPickModal').classList.remove('hidden');
+}
+function pickTua(d, i) {
+  if (!requireAuth()) return;
+  appState.cells[weekKey(appState.currentWeek)][`TRUC_${d}`] = i < 0 ? [] : tuaMembers(appState.tuaList[i]);
+  document.getElementById('tuaPickModal').classList.add('hidden');
+  renderSchedule();
+  saveState();
+}
+
 function renderSchedule() {
   renderWeekPills();
   const wk = weekKey(appState.currentWeek);
   if (!appState.cells[wk]) appState.cells[wk] = {};
+  syncRaTruc(wk);
   const dates = getWeekDates(appState.currentYear, appState.currentMonth, appState.currentWeek);
   const dayNames = ['Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7', 'Chủ nhật'];
   document.getElementById('scheduleTitle').textContent =
@@ -1422,7 +1486,7 @@ function renderSchedule() {
       const list = appState.cells[wk][`${id}_${d}`] || [];
       const need = quotaNeed(id, d);
       const map = weekLeaveMap(d);
-      const diff = need ? list.filter(n => !offAt(n, id, d, map)).length - need : 0;
+      const diff = need ? list.filter(n => !offAt(n, id, d, map) && !isRaTruc(n, d)).length - need : 0;
       const warn = diff ? `<div class="quota-warn edit-only">${diff < 0 ? 'Thiếu ' + -diff : 'Thừa ' + diff}</div>` : '';
       const phu = (appState.cells[wk][`NB_PHU_${d}`] || []).map(x => x.replace(' (kèm)', ''));
       const hasPM = id !== 'NB_PHU' && id !== 0 && q.c > 0 && q.rule !== 'morning_only';
@@ -1478,7 +1542,12 @@ function autoScheduleWeek() {
   const next = {};
   Object.keys(old).forEach(k => { if (/^(DI_HOC|CONG_TAC|TRUC|RATRUC)_/.test(k)) next[k] = old[k]; });
   appState.cells[wk] = next;
-  if (appState.autoTuaRotation) applyTuaToWeek(true);
+  if (appState.autoTuaRotation) {
+    getWeekDates(appState.currentYear, appState.currentMonth, appState.currentWeek).forEach((date, d) => {
+      if (!(next[`TRUC_${d}`] || []).length) next[`TRUC_${d}`] = tuaMembers(getTuaForDate(date));
+    });
+  }
+  syncRaTruc(wk);
 
   const offGroup = appState.groups.find(g => g.name.toLowerCase().includes('nghỉ dài hạn'));
   const workCount = {};
@@ -1621,6 +1690,8 @@ function saveModal() {
     const map = weekLeaveMap(day);
     const blocked = checked.filter(n => !/^(DI_HOC|CONG_TAC)$/.test(posId) && offAt(n, posId, day, map));
     if (blocked.length) { alert('Đã được duyệt nghỉ, không xếp được: ' + blocked.join(', ')); return; }
+    const ra = modalContext.rowId === null ? [] : checked.filter(n => isRaTruc(n, day));
+    if (ra.length) { alert('Đang ra trực, không xếp được: ' + ra.join(', ')); return; }
     const max = modalContext.rowId === null ? 0 : quotaNeed(modalContext.rowId, day);
     if (max && checked.length > max) { alert(`Vượt định mức: đang chọn ${checked.length}, tối đa ${max} người.`); return; }
     appState.cells[modalContext.wk][modalContext.key] = checked;
@@ -2176,11 +2247,16 @@ function renderFramedCell(posKey, dayIdx, label, list, tags) {
   const labelEsc = escJsStr(label);
   const itemsHtml = (list || []).map((rawName, i) => {
     const rawEsc = escJsStr(rawName);
-    const off = offAt(rawName, posKey, dayIdx, leaves);
-    const offTag = off ? ` <span class="off-mark">${leaves[rawName.replace(' (kèm)', '')] === 'pm' ? 'NGHỈ CHIỀU' : 'NGHỈ'}</span>` : '';
+    const ra = isWorkRow(posKey) && isRaTruc(rawName, dayIdx);
+    const off = ra || offAt(rawName, posKey, dayIdx, leaves);
+    const offTag = off ? ` <span class="off-mark">${ra ? 'RA TRỰC' : leaves[rawName.replace(' (kèm)', '')] === 'pm' ? 'NGHỈ CHIỀU' : 'NGHỈ'}</span>` : '';
+    if (posKey === 'RATRUC') return `<div class="emp-frame ra-fixed">${shortName(rawName)}${offTag}</div>`;
     return `<div class="emp-frame${off ? ' on-leave' : ''}" onclick="event.stopPropagation(); openReplaceModal(${keyArg}, ${dayIdx}, '${labelEsc}', ${i}, '${rawEsc}')" title="Click để thay thế hoặc cho nghỉ">${shortName(rawName)}${tags && tags[i] ? ` <span class="${tags[i] === '(C)' ? 'c-mark' : 'c-badge'}">${tags[i]}</span>` : ''}${offTag}</div>`;
   }).join('');
-  return `<div class="chip-list">${itemsHtml}<button type="button" class="cell-add-btn" onclick="event.stopPropagation(); openCellModal(${keyArg}, ${dayIdx}, '${labelEsc}')">+ Chọn/Sửa</button></div>`;
+  const btn = posKey === 'RATRUC' ? ''
+    : posKey === 'TRUC' ? `<button type="button" class="cell-add-btn" onclick="event.stopPropagation(); openTuaPicker(${dayIdx})">Chọn tua</button>`
+    : `<button type="button" class="cell-add-btn" onclick="event.stopPropagation(); openCellModal(${keyArg}, ${dayIdx}, '${labelEsc}')">+ Chọn/Sửa</button>`;
+  return `<div class="chip-list">${itemsHtml}${btn}</div>`;
 }
 
 function getWorkCountInWeek(wk) {
