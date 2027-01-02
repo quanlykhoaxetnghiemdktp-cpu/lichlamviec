@@ -687,6 +687,59 @@ body.guest-mode #view-schedule {
 
 
 
+<style>.quota-warn{color:#b91c1c;font-size:10.5px;font-weight:700}body.guest-mode .quota-warn{display:none}@media print{.quota-warn{display:none!important}}</style>
+<style>.c-mark{color:#ea580c;font-weight:800;margin-left:3px}.emp-frame:has(.c-mark){justify-content:flex-start}</style>
+<style>
+.emp-frame{font-size:14px!important;font-weight:700;text-transform:uppercase}
+.lv-chip{font-size:13px;text-transform:uppercase}
+.emp-frame.on-leave{background:#fee2e2!important;border-color:#dc2626!important;color:#991b1b!important;justify-content:flex-start}
+.off-mark{color:#dc2626;font-size:10.5px;font-weight:800;margin-left:4px}
+@media print{.emp-frame{font-size:11px!important}.lv-chip{font-size:10.5px}}
+</style>
+<style>.neg-alert{background:#dc2626;color:#fff;font-weight:800;font-size:15px;border-radius:10px;padding:10px 14px;margin-bottom:12px}</style>
+<style id="guestViewStyle">
+#viewSwitch{display:none}
+body.guest-mode #viewSwitch{display:flex;gap:8px;justify-content:center;margin:0 0 8px}
+#viewSwitch button.active{background:#0f766e;color:#fff;border-color:#0f766e}
+@media screen {
+  body.guest-mode{--w-dept:108px;--w-pos:190px;--w-day:150px}
+  body.guest-mode.view-phone{--w-dept:54px;--w-pos:96px;--w-day:104px}
+  body.guest-mode .topbar{position:static}
+  /* khung cuộn riêng: hàng tiêu đề và 2 cột đầu đứng yên */
+  body.guest-mode #schedScroll{overflow:auto;max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px);border-top:1px solid #334155;border-left:1px solid #334155;-webkit-overflow-scrolling:touch}
+  body.guest-mode #scheduleTable{border-collapse:separate;border-spacing:0;table-layout:fixed;width:max-content;min-width:100%}
+  body.guest-mode #scheduleTable th,body.guest-mode #scheduleTable td{border-width:0 1px 1px 0!important;border-style:solid!important;border-color:#334155!important}
+  body.guest-mode #scheduleTable thead th{width:var(--w-day);min-width:var(--w-day)}
+  body.guest-mode #scheduleTable thead th:nth-child(1),body.guest-mode #scheduleTable td.dept-side{position:sticky!important;left:0;width:var(--w-dept)!important;min-width:var(--w-dept)!important;max-width:var(--w-dept);box-sizing:border-box}
+  body.guest-mode #scheduleTable thead th:nth-child(2),body.guest-mode #scheduleTable td.pos-name{position:sticky!important;left:var(--w-dept);width:var(--w-pos)!important;min-width:var(--w-pos)!important;max-width:var(--w-pos);box-sizing:border-box;white-space:normal}
+  body.guest-mode #scheduleTable td.dept-side{z-index:20}
+  body.guest-mode #scheduleTable td.pos-name{z-index:20}
+  body.guest-mode #scheduleTable thead th:nth-child(-n+2){z-index:60!important}
+  body.guest-mode #scheduleTable thead th:nth-child(3),body.guest-mode #scheduleTable td.mono{width:74px;min-width:74px}
+  /* điện thoại: ẩn cột Định mức, thu gọn chữ */
+  body.guest-mode.view-phone #scheduleTable thead th:nth-child(3),body.guest-mode.view-phone #scheduleTable td.mono{display:none}
+  body.guest-mode.view-phone .container{padding:6px}
+  body.guest-mode.view-phone .card{padding:6px}
+  body.guest-mode.view-phone #scheduleTable th,body.guest-mode.view-phone #scheduleTable td{padding:3px!important}
+  body.guest-mode.view-phone #scheduleTable td.dept-side{font-size:10px!important;letter-spacing:0;padding:3px 1px!important}
+  body.guest-mode.view-phone #scheduleTable td.pos-name{font-size:10.5px!important}
+  body.guest-mode.view-phone #scheduleTable .emp-frame{font-size:12.5px!important}
+  body.guest-mode.view-phone #scheduleTable .lv-chip{font-size:11.5px}
+}
+</style>
+<script>
+const VIEW_KEY = 'BM_XN_006_04_GUEST_VIEW';
+function setGuestView(v, keep) {
+  document.body.classList.toggle('view-phone', v === 'phone');
+  document.querySelectorAll('#viewSwitch button').forEach(b => b.classList.toggle('active', b.dataset.v === v));
+  if (!keep) { try { localStorage.setItem(VIEW_KEY, v); } catch (e) {} }
+}
+document.addEventListener('DOMContentLoaded', () => {
+  let v = null;
+  try { v = localStorage.getItem(VIEW_KEY); } catch (e) {}
+  setGuestView(v || (window.innerWidth < 760 ? 'phone' : 'pc'), true);
+});
+</script>
 </head>
 <body>
 <div id="portalSwitchBar" style="background:#0f172a;color:#fff;padding:7px 16px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:12.5px;">
@@ -706,8 +759,8 @@ body.guest-mode #view-schedule {
   <div class="controls">
     <select id="selMonth"></select>
     <input type="number" id="inpYear" style="width:78px" value="2027">
-    <button class="primary edit-only" onclick="autoScheduleWeek()">Xếp Tuần</button>
-    <button class="edit-only" onclick="autoScheduleMonth()">Xếp Tháng</button>
+    <button class="primary edit-only" onclick="runAuto(autoScheduleWeek)">Xếp Tuần</button>
+    <button class="edit-only" onclick="runAuto(autoScheduleMonth)">Xếp Tháng</button>
     
     <button onclick="window.open('/xin-nghi', '_blank')" style="background:#7c3aed;color:#fff;border-color:#7c3aed;">Mở Xin nghỉ</button>
     <button onclick="syncScheduleFromCloud()" title="Tải lịch mới nhất từ Vercel Redis">Tải từ Web</button>
@@ -716,6 +769,7 @@ body.guest-mode #view-schedule {
     <button onclick="exportPDF()">Xuất PDF (Tuần)</button>
     <button onclick="exportJSONBackup()" title="Tải file JSON sao lưu toàn bộ dữ liệu">Sao lưu JSON</button>
     
+    <button class="edit-only" onclick="openSyncModal()">Đồng bộ JSON</button>
     <input type="file" id="jsonFileInput" accept=".json,application/json" style="display:none" onchange="importJSONFile(event)">
     <div class="auth-bar">
       <span id="authStatus" class="auth-status">Chế độ xem</span>
@@ -732,6 +786,7 @@ body.guest-mode #view-schedule {
   <button class="tab" onclick="switchTab('tua', this)">Tua Trực & Trực Kèm</button>
   <button class="tab" onclick="switchTab('matrix', this)">Ma trận (45 NV)</button>
   <button class="tab" onclick="switchTab('stats', this)">Thống kê công</button>
+  <button class="tab edit-only" onclick="switchTab('quotas', this)">Định mức</button>
   <button class="tab" onclick="switchTab('balances', this)">Ngày phép & Bù</button>
   <button class="tab edit-only" onclick="switchTab('comp', this)">Ngày được bù</button>
   <button class="tab edit-only" onclick="switchTab('history', this)">Lịch sử</button>
@@ -742,6 +797,7 @@ body.guest-mode #view-schedule {
 <div class="container">
   <!-- TAB 1: LICH TUAN / THANG -->
   <div id="view-schedule">
+    <div id="negAlert" class="neg-alert edit-only no-print hidden"></div>
     <div class="toolbar no-print">
       <div class="week-pills" id="weekPills"></div>
       <div style="display:flex; gap:6px; flex-wrap:wrap;">
@@ -755,7 +811,11 @@ body.guest-mode #view-schedule {
         <div style="font-size:16px; font-weight:bold;">BẢNG PHÂN CÔNG CÔNG VIỆC — KHOA XÉT NGHIỆM (BM.XN.006/04)</div>
         <div id="scheduleTitle" style="font-size:14px; font-style:italic; margin-top:2px;"></div>
       </div>
-      <table class="schedule" id="scheduleTable"></table>
+      <div id="viewSwitch" class="no-print">
+        <button type="button" data-v="phone" onclick="setGuestView('phone')">📱 Điện thoại</button>
+        <button type="button" data-v="pc" onclick="setGuestView('pc')">💻 Máy tính</button>
+      </div>
+      <div id="schedScroll"><table class="schedule" id="scheduleTable"></table></div>
     </div>
   </div>
 
@@ -826,6 +886,16 @@ body.guest-mode #view-schedule {
 </div>
 
 
+  <div id="view-quotas" class="hidden">
+    <div class="card">
+      <div class="toolbar">
+        <div><strong>Định mức công việc</strong><div style="font-size:12px;color:var(--muted);">0 người = không giới hạn, không tự xếp (chọn tay). TRỰC / RA TRỰC lấy theo Tua trực.</div></div>
+        <button class="primary sm edit-only" onclick="saveQuotasConfig()">Lưu định mức</button>
+      </div>
+      <table class="matrix-table" id="quotaTable"><thead><tr><th>Vị trí</th><th>Sáng (người)</th><th>Chiều (người)</th><th>Quy tắc</th><th>Thứ 7 (người)</th><th>Chủ nhật (người)</th></tr></thead><tbody></tbody></table>
+    </div>
+  </div>
+
   <!-- TAB 6: NGAY PHEP & BU -->
   <div id="view-balances" class="hidden">
     <div class="card">
@@ -891,7 +961,6 @@ body.guest-mode #view-schedule {
       <div class="toolbar">
         <div>
           <h3 style="margin:0;">Quản lý Tài khoản & Phân quyền (chỉ admin)</h3>
-          <div style="font-size:12px;color:var(--muted);">Tài khoản mặc định: <b>admin</b> / <b>123456</b> (Super Admin).</div>
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
           <input type="text" id="newAccUser" placeholder="Tài khoản mới">
@@ -952,6 +1021,18 @@ body.guest-mode #view-schedule {
 </div>
 
 
+<div id="syncModal" class="modal-bg hidden" onclick="if(event.target===this) this.classList.add('hidden')">
+  <div class="modal">
+    <h3 style="margin:0 0 4px;color:var(--primary);">Đồng bộ JSON — chọn 1 vị trí</h3>
+    <div style="font-size:12px;color:var(--muted);margin-bottom:8px;">Lấy file sao lưu mới nhất ở vị trí đã chọn.</div>
+    <div id="syncSlots" style="display:flex;flex-direction:column;gap:6px;"></div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px;">
+      <button onclick="document.getElementById('syncModal').classList.add('hidden')">Hủy</button>
+      <button class="primary" onclick="runSync()">Đồng bộ</button>
+    </div>
+  </div>
+</div>
+
 <!-- MODAL SAO LUU JSON 3 VI TRI -->
 <div id="backupModal" class="modal-bg hidden" onclick="if(event.target===this) closeBackupModal()">
   <div class="modal" style="width:min(620px,96vw);">
@@ -982,9 +1063,6 @@ body.guest-mode #view-schedule {
       <input type="password" id="loginPass" placeholder="Nhập mật khẩu" onkeydown="if(event.key==='Enter') submitLogin()">
     </div>
     <div id="loginError" class="login-error"></div>
-    <div style="font-size:11.5px; color:var(--muted); margin-bottom:10px;">
-      Mặc định: tài khoản <b>admin</b> / mật khẩu <b>123456</b> (Tự động thoát sau 10 phút không thao tác).
-    </div>
     <div style="display:flex; justify-content:flex-end; gap:8px;">
       <button onclick="closeLoginModal()">Hủy</button>
       <button class="primary" onclick="submitLogin()">Đăng nhập</button>
@@ -1068,8 +1146,11 @@ function loadState() {
 
 let appState = loadState();
 let modalContext = null;
+// Các đoạn mã bổ sung truy cập qua window.appState
+Object.defineProperty(window, 'appState', { get: () => appState, set: v => { appState = v; } });
 
 function saveState() {
+  if (!isLoggedIn) return; // chế độ xem không ghi đè bản đang soạn
   localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
 }
 
@@ -1132,8 +1213,8 @@ function getWeekDates(year, month, week) {
 }
 
 function getTuaForDate(dateObj) {
-  const anchor = new Date(appState.tuaAnchorDate || '2027-01-01');
-  const diffDays = Math.floor((dateObj - anchor) / 86400000);
+  const anchor = new Date((appState.tuaAnchorDate || '2027-01-01') + 'T00:00:00');
+  const diffDays = Math.round((dateObj - anchor) / 86400000);
   const idx = ((diffDays % appState.tuaList.length) + appState.tuaList.length) % appState.tuaList.length;
   return appState.tuaList[idx];
 }
@@ -1141,7 +1222,7 @@ function getTuaForDate(dateObj) {
 function renderWeekPills() {
   const box = document.getElementById('weekPills');
   box.innerHTML = '<span style="font-size:12px;color:var(--muted);margin-right:4px;">Chọn tuần:</span>';
-  for (let w = 1; w <= 5; w++) {
+  for (let w = 1; w <= 4; w++) {
     const b = document.createElement('button');
     b.className = 'pill' + (appState.currentWeek === w ? ' active' : '');
     b.textContent = 'Tuần ' + w;
@@ -1156,6 +1237,143 @@ function getDeptClass(idx) {
   if (idx === 9) return ['dept-hh', 'PHÒNG HUYẾT HỌC'];
   if (idx === 17) return ['dept-hc', 'HÀNH CHÁNH'];
   return null;
+}
+
+
+// ===== ĐỊNH MỨC: một nguồn duy nhất, lưu trong appState.quotas =====
+const EXTRA_ROWS = { NB_PHU: { label: 'NHẬN BỆNH PHỤ', skill: 0, s: 2, c: 0 },
+  SH_NHAN_MAU_NOI_TRU: { label: 'NHẬN MẪU NỘI TRÚ', skill: 4, s: 1, c: 1 },
+  SH_IN_KQ_NOI_TRU: { label: 'IN KẾT QUẢ NỘI TRÚ', skill: 4, s: 1, c: 1 } };
+const RULE_LABELS = { same_person: '1 người làm cả Sáng & Chiều', split_sc: 'Tách người Sáng / Chiều', morning_only: 'Chỉ làm sáng', afternoon_only: 'Chỉ làm chiều' };
+
+function quotaRowIds() {
+  const ids = [];
+  appState.positions.forEach((_, i) => {
+    ids.push(i);
+    if (i === 0) ids.push('NB_PHU');
+    if (i === 8) ids.push('SH_NHAN_MAU_NOI_TRU', 'SH_IN_KQ_NOI_TRU');
+  });
+  return ids;
+}
+function rowLabel(id) {
+  if (EXTRA_ROWS[id]) return EXTRA_ROWS[id].label;
+  const up = String(appState.positions[id] || '').toUpperCase();
+  return (id === 0 && up.includes('NHẬN BỆNH')) ? 'NHẬN BỆNH CHÍNH' : up;
+}
+function skillOf(id) { return typeof id === 'number' ? id : (EXTRA_ROWS[id] ? EXTRA_ROWS[id].skill : -1); }
+
+// Định mức người dùng đã lưu ở bản cũ
+function legacyQuota(id) {
+  try {
+    const all = JSON.parse(localStorage.getItem('BM_XN_006_04_QUOTAS_V218') || '{}');
+    const key = rowLabel(id).replace(/\([^)]*\)/g, '').trim().replace(/[^A-Z0-9À-Ỹ]+/gi, '_').replace(/^_+|_+$/g, '');
+    const q = all[key];
+    return q ? { s: +q.morning || 0, c: +q.afternoon || 0, rule: (q.rules || [])[0] } : null;
+  } catch (e) { return null; }
+}
+function getQuota(id) {
+  let q = (appState.quotas && appState.quotas[id]) || legacyQuota(id);
+  if (!q) {
+    const x = EXTRA_ROWS[id];
+    q = x ? { s: x.s, c: x.c } : id === 0 ? { s: 2, c: 2 } : { s: appState.sangReq[id] || 0, c: appState.chieuReq[id] || 0 };
+  }
+  const rule = RULE_LABELS[q.rule] ? q.rule : (q.c === 0 ? 'morning_only' : q.s === 0 ? 'afternoon_only' : 'same_person');
+  return { s: q.s, c: q.c, rule, t7: q.t7 || 0, cn: q.cn || 0 };
+}
+// Số người cần cho một ô (0 = không giới hạn, chọn tay)
+function quotaNeed(id, day) {
+  const q = getQuota(id);
+  if (day === 5) return q.t7;
+  if (day === 6) return q.cn;
+  if (q.rule === 'morning_only') return q.s;
+  if (q.rule === 'afternoon_only') return q.c;
+  return q.rule === 'split_sc' ? q.s + q.c : Math.max(q.s, q.c);
+}
+function quotaText(id) {
+  const q = getQuota(id);
+  return `S:${q.rule === 'afternoon_only' ? 0 : q.s} / C:${q.rule === 'morning_only' ? 0 : q.c}`;
+}
+
+function renderQuotasTab() {
+  document.querySelector('#quotaTable tbody').innerHTML = quotaRowIds().map(id => {
+    const q = getQuota(id);
+    const opts = Object.entries(RULE_LABELS).map(([k, v]) => `<option value="${k}" ${q.rule === k ? 'selected' : ''}>${v}</option>`).join('');
+    return `<tr data-id="${id}"><td><b>${rowLabel(id)}</b></td>
+      <td><input type="number" min="0" max="45" class="q-s" value="${q.s}" style="width:70px"></td>
+      <td><input type="number" min="0" max="45" class="q-c" value="${q.c}" style="width:70px"></td>
+      <td><select class="q-r">${opts}</select></td>
+      <td><input type="number" min="0" max="45" class="q-t7" value="${q.t7}" style="width:70px"></td>
+      <td><input type="number" min="0" max="45" class="q-cn" value="${q.cn}" style="width:70px"></td></tr>`;
+  }).join('');
+}
+function saveQuotasConfig() {
+  if (!requireAuth()) return;
+  const quotas = {};
+  document.querySelectorAll('#quotaTable tbody tr').forEach(tr => {
+    const num = c => Math.max(0, parseInt(tr.querySelector(c).value, 10) || 0);
+    quotas[tr.dataset.id] = { s: num('.q-s'), c: num('.q-c'), rule: tr.querySelector('.q-r').value, t7: num('.q-t7'), cn: num('.q-cn') };
+  });
+  appState.quotas = quotas;
+  saveState();
+  if (localStorage.getItem('BM_XN_006_04_AUTO_SCHED') === '1') runAuto(autoScheduleWeek);
+  renderSchedule();
+  toast('Đã lưu định mức');
+}
+
+// ===== NGHỈ ĐÃ DUYỆT =====
+function isoDate(d) {
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+// Ngày nghỉ của một đơn: ưu tiên ô đã bấm (tuần + thứ), nếu không có thì lấy ngày máy chủ ghi
+function leaveDateOf(lv) {
+  const w = String(lv.weekKey || '').match(/^(\d+)-(\d+)-W(\d+)$/), c = String(lv.cellKey || '').match(/_(\d)$/);
+  return (w && c) ? isoDate(getWeekDates(+w[1], +w[2], +w[3])[+c[1]]) : (lv.leaveDate || lv.date || '');
+}
+// { tên: 'full' | 'pm' } cho một ngày
+function leaveMap(date) {
+  const ds = isoDate(date), map = {};
+  (window.cachedLeaves || []).forEach(lv => {
+    if (lv.status !== 'approved' || leaveDateOf(lv) !== ds) return;
+    const type = lv.leaveType || lv.type;
+    const half = type === 'Nghỉ phép chiều' || type === 'Nghỉ chiều bù';
+    if (map[lv.employee] !== 'full') map[lv.employee] = half ? 'pm' : 'full';
+  });
+  return map;
+}
+function hasAfternoon(id, day) {
+  if (id === 'TRUC') return true;
+  if (day >= 5 || id === null || id === 'RATRUC' || /^(DI_HOC|CONG_TAC)$/.test(id)) return false;
+  const q = getQuota(id);
+  return q.c > 0 && q.rule !== 'morning_only';
+}
+// Người này có bị vướng đơn nghỉ ở vị trí này không
+function offAt(name, id, day, map) {
+  const t = map[name.replace(' (kèm)', '')];
+  return t === 'full' || (t === 'pm' && hasAfternoon(id, day));
+}
+function weekLeaveMap(day) {
+  return leaveMap(getWeekDates(appState.currentYear, appState.currentMonth, appState.currentWeek)[day]);
+}
+async function runAuto(fn) {
+  if (!requireAuth()) return;
+  const ok = window.refreshLeaves ? await window.refreshLeaves() : false;
+  if (!ok && !confirm('Không tải được đơn nghỉ từ máy chủ. Vẫn xếp lịch?')) return;
+  fn();
+}
+
+// ===== BÁO ĐỘNG NGÀY BÙ ÂM (chỉ người xếp lịch thấy) =====
+let lastAlarm = '';
+function checkNegativeAlarm() {
+  const box = document.getElementById('negAlert');
+  if (!box) return;
+  const all = window.cachedBalances || {};
+  const text = Object.keys(all).filter(e => Number(all[e].bu) < 0).map(e => `${e} (${all[e].bu})`).join(', ');
+  box.classList.toggle('hidden', !text);
+  box.textContent = '⚠ BÁO ĐỘNG — Ngày bù bị âm: ' + text;
+  if (isLoggedIn && text && text !== lastAlarm) {
+    lastAlarm = text;
+    setTimeout(() => alert('⚠ BÁO ĐỘNG: Ngày bù bị âm\n' + text.split(', ').join('\n')), 300);
+  }
 }
 
 function renderSchedule() {
@@ -1197,38 +1415,35 @@ function renderSchedule() {
     { start: 17, end: appState.positions.length - 1, cls: 'dept-hc-side', label: 'HÀNH<br>CHÁNH' }
   ];
 
-  deptRanges.forEach(dr => {
-    const isPK = dr.cls === 'dept-pk-side';
-    const span = Math.max(0, dr.end - dr.start + 1) + (isPK ? 1 : 0);
-    for (let idx = dr.start; idx <= dr.end && idx < appState.positions.length; idx++) {
-      const rawPos = appState.positions[idx];
-      const posUpper = (idx === 0 && rawPos.toUpperCase().includes('NHẬN BỆNH')) ? 'NHẬN BỆNH CHÍNH' : rawPos.toUpperCase();
-      const sReq = (idx === 0) ? 2 : (appState.sangReq[idx] || 0);
-      const cReq = (idx === 0) ? 2 : (appState.chieuReq[idx] || 0);
-      html += '<tr>';
-      if (idx === dr.start) {
-        html += `<td class="dept-side ${dr.cls}" rowspan="${span}">${dr.label}</td>`;
-      }
-      html += `<td class="pos-name"${idx === 0 ? ' style="background:#eff6ff;"' : ''}>${posUpper}</td><td class="mono">S:${sReq} / C:${cReq}</td>`;
-      for (let d = 0; d < 7; d++) {
-        const list = appState.cells[wk][`${idx}_${d}`] || [];
-        html += `<td class="cell-click">${renderFramedCell(idx, d, posUpper, list)}</td>`;
-      }
-      html += '</tr>';
-
-      // Hàng thêm trực tiếp ngay dưới NHẬN BỆNH CHÍNH: NHẬN BỆNH PHỤ (thuộc PHÒNG KHÁM)
-      if (idx === 0) {
-        html += '<tr class="nb-phu-row">';
-        html += `<td class="pos-name" style="background:#fefce8;">NHẬN BỆNH PHỤ</td><td class="mono">S:2 / C:0</td>`;
-        for (let d = 0; d < 7; d++) {
-          const listPhu = appState.cells[wk][`NB_PHU_${d}`] || [];
-          html += `<td class="cell-click">${renderFramedCell('NB_PHU', d, 'NHẬN BỆNH PHỤ', listPhu)}</td>`;
-        }
-        html += '</tr>';
-      }
+  const row = id => {
+    const q = getQuota(id);
+    let h = `<td class="pos-name">${rowLabel(id)}</td><td class="mono">${quotaText(id)}</td>`;
+    for (let d = 0; d < 7; d++) {
+      const list = appState.cells[wk][`${id}_${d}`] || [];
+      const need = quotaNeed(id, d);
+      const map = weekLeaveMap(d);
+      const diff = need ? list.filter(n => !offAt(n, id, d, map)).length - need : 0;
+      const warn = diff ? `<div class="quota-warn edit-only">${diff < 0 ? 'Thiếu ' + -diff : 'Thừa ' + diff}</div>` : '';
+      const phu = (appState.cells[wk][`NB_PHU_${d}`] || []).map(x => x.replace(' (kèm)', ''));
+      const hasPM = id !== 'NB_PHU' && id !== 0 && q.c > 0 && q.rule !== 'morning_only';
+      const tags = list.map((n, i) => (hasPM && phu.includes(n.replace(' (kèm)', ''))) ? '(C)'
+        : q.rule === 'split_sc' ? (i < q.s ? 'S' : 'C') : '');
+      h += `<td class="cell-click">${renderFramedCell(id, d, rowLabel(id), list, tags)}${warn}</td>`;
     }
+    return h + '</tr>';
+  };
+  const ids = quotaRowIds();
+  const deptOf = id => {
+    const i = typeof id === 'number' ? id : EXTRA_ROWS[id].skill === 0 ? 0 : 4;
+    return deptRanges.find(r => i >= r.start && i <= r.end) || deptRanges[3];
+  };
+  deptRanges.forEach(dr => {
+    ids.filter(id => deptOf(id) === dr).forEach((id, n, arr) => {
+      html += '<tr>' + (n === 0 ? `<td class="dept-side ${dr.cls}" rowspan="${arr.length}">${dr.label}</td>` : '') + row(id);
+    });
   });
   document.getElementById('scheduleTable').innerHTML = html + '</tbody>';
+  if (window.appendLeaveRows) window.appendLeaveRows();
 }
 
 function applyTuaToWeek(silent) {
@@ -1259,27 +1474,58 @@ function applyTuaToWeek(silent) {
 function autoScheduleWeek() {
   if (!requireAuth()) return;
   const wk = weekKey(appState.currentWeek);
-  appState.cells[wk] = {};
+  const old = appState.cells[wk] || {};
+  const next = {};
+  Object.keys(old).forEach(k => { if (/^(DI_HOC|CONG_TAC|TRUC|RATRUC)_/.test(k)) next[k] = old[k]; });
+  appState.cells[wk] = next;
   if (appState.autoTuaRotation) applyTuaToWeek(true);
 
   const offGroup = appState.groups.find(g => g.name.toLowerCase().includes('nghỉ dài hạn'));
-  const offSet = new Set(offGroup ? offGroup.members : []);
   const workCount = {};
-
+  const skillCount = e => (appState.matrix[e] || []).length;
   for (let d = 0; d < 7; d++) {
-    const raTrucSet = new Set((appState.cells[wk][`RATRUC_${d}`] || []).map(x => x.replace(' (kèm)', '')));
-    const usedToday = new Set([...offSet, ...raTrucSet]);
-    appState.positions.forEach((pos, idx) => {
-      const need = appState.sangReq[idx] || 0;
-      if (need <= 0) return;
-      const candidates = appState.employees.filter(e =>
-        (appState.matrix[e] || []).includes(idx) && !usedToday.has(e)
-      );
-      candidates.sort((a, b) => (workCount[a] || 0) - (workCount[b] || 0));
-      const chosen = candidates.slice(0, need);
-      chosen.forEach(e => { usedToday.add(e); workCount[e] = (workCount[e] || 0) + 1; });
-      appState.cells[wk][`${idx}_${d}`] = chosen;
-    });
+    const map = weekLeaveMap(d);
+    const base = new Set(offGroup ? offGroup.members : []);
+    ['RATRUC', 'DI_HOC', 'CONG_TAC'].forEach(p => (appState.cells[wk][`${p}_${d}`] || []).forEach(x => base.add(x.replace(' (kèm)', ''))));
+    const isPmOnly = id => { const q = getQuota(id); return d < 5 && id !== 'NB_PHU' && (q.rule === 'afternoon_only' || (q.s === 0 && q.c > 0)); };
+    const used = new Set(base);
+
+    // Xếp một nhóm vị trí sao cho số chỗ được lấp là nhiều nhất; vị trí ít người làm được đi trước
+    const fill = (ids, eligible, prefer) => {
+      const slots = [];
+      ids.forEach(id => {
+        const cands = appState.employees
+          .filter(e => (appState.matrix[e] || []).includes(skillOf(id)) && eligible(e) && !offAt(e, id, d, map))
+          .sort((a, b) => prefer(b) - prefer(a) || (workCount[a] || 0) - (workCount[b] || 0) || skillCount(a) - skillCount(b));
+        for (let i = 0; i < quotaNeed(id, d); i++) slots.push({ id, cands });
+      });
+      slots.sort((a, b) => a.cands.length - b.cands.length);
+      const owner = new Map();
+      const assign = (slot, seen) => {
+        const free = slot.cands.find(e => !seen.has(e) && !owner.has(e));
+        if (free) { seen.add(free); owner.set(free, slot); return true; }
+        for (const e of slot.cands) {
+          if (seen.has(e)) continue;
+          seen.add(e);
+          if (assign(owner.get(e), seen)) { owner.set(e, slot); return true; }
+        }
+        return false;
+      };
+      slots.forEach(slot => assign(slot, new Set()));
+      ids.forEach(id => { if (quotaNeed(id, d)) appState.cells[wk][`${id}_${d}`] = []; });
+      owner.forEach((slot, e) => {
+        appState.cells[wk][`${slot.id}_${d}`].push(e);
+        used.add(e);
+        workCount[e] = (workCount[e] || 0) + 1;
+      });
+    };
+
+    const ids = quotaRowIds();
+    fill(ids.filter(id => !isPmOnly(id)), e => !used.has(e), () => 0);
+    // Người Nhận bệnh phụ (buổi sáng) được nhận thêm vị trí chỉ làm chiều
+    const phu = new Set(appState.cells[wk][`NB_PHU_${d}`] || []);
+    const afterFirst = new Set(used);
+    fill(ids.filter(isPmOnly), e => !afterFirst.has(e) || (phu.has(e) && !base.has(e)), e => phu.has(e) ? 1 : 0);
   }
   saveState();
   renderSchedule();
@@ -1310,8 +1556,9 @@ function clearCurrentWeek() {
 function openCellModal(posKey, dayIdx, label) {
   if (!requireAuth()) return;
   const wk = weekKey(appState.currentWeek);
-  modalContext = { type: 'cell', wk, key: `${posKey}_${dayIdx}`, posIdx: typeof posKey === 'number' ? posKey : -1 };
-  document.getElementById('modalTitle').textContent = `${label} — Ngày ${dayIdx + 1} của tuần`;
+  modalContext = { type: 'cell', wk, key: `${posKey}_${dayIdx}`, posIdx: skillOf(posKey), posKey, dayIdx, rowId: (typeof posKey === 'number' || EXTRA_ROWS[posKey]) ? posKey : null };
+  document.getElementById('modalTitle').textContent = `${label} — Ngày ${dayIdx + 1} của tuần`
+    + (modalContext.rowId !== null && quotaNeed(modalContext.rowId, dayIdx) ? ` (tối đa ${quotaNeed(modalContext.rowId, dayIdx)} người)` : '');
   document.getElementById('modalSearch').value = '';
   const current = new Set((appState.cells[wk][modalContext.key] || []).map(x => x.replace(' (kèm)', '')));
   renderModalItems(current, modalContext.posIdx);
@@ -1369,6 +1616,13 @@ function saveModal() {
   if (!modalContext) return;
   const checked = [...document.querySelectorAll('#modalList input:checked')].map(i => i.value);
   if (modalContext.type === 'cell') {
+    const day = modalContext.dayIdx;
+    const posId = modalContext.posKey;
+    const map = weekLeaveMap(day);
+    const blocked = checked.filter(n => !/^(DI_HOC|CONG_TAC)$/.test(posId) && offAt(n, posId, day, map));
+    if (blocked.length) { alert('Đã được duyệt nghỉ, không xếp được: ' + blocked.join(', ')); return; }
+    const max = modalContext.rowId === null ? 0 : quotaNeed(modalContext.rowId, day);
+    if (max && checked.length > max) { alert(`Vượt định mức: đang chọn ${checked.length}, tối đa ${max} người.`); return; }
     appState.cells[modalContext.wk][modalContext.key] = checked;
     saveState(); renderSchedule();
   } else if (modalContext.type === 'group') {
@@ -1509,7 +1763,7 @@ function renderStats(mode) {
       if (k.startsWith('TRUC_')) {
         list.forEach(n => { const b = n.replace(' (kèm)',''); if (truc[b] !== undefined) truc[b]++; });
       } else if (!k.startsWith('RATRUC_')) {
-        list.forEach(n => { const b = n.replace(' (kèm)',''); if (ca[b] !== undefined) ca[b]++; });
+        if (!/^(DI_HOC|CONG_TAC)_/.test(k)) list.forEach(n => { const b = n.replace(' (kèm)',''); if (ca[b] !== undefined) ca[b]++; });
       }
     });
   });
@@ -1565,6 +1819,7 @@ function saveBackupTargets() {
 function resetBackupTargets() {
   backupTargets = getDefaultBackupTargets();
   for (let i = 0; i < 3; i++) backupDirHandles[i] = null;
+  dirStore('readwrite', st => st.clear());
   saveBackupTargets();
   renderBackupSlots();
   toast('Đã đặt lại 3 vị trí sao lưu');
@@ -1608,12 +1863,13 @@ function renderBackupSlots() {
 
 async function pickBackupFolder(idx) {
   if (typeof window.showDirectoryPicker !== 'function') {
-    downloadJSONBlob(buildBackupPayload(), idx);
+    buildBackupPayload().then(p => downloadJSONBlob(p, idx));
     return;
   }
   try {
     const handle = await window.showDirectoryPicker({ mode: 'readwrite' });
     backupDirHandles[idx] = handle;
+    dirStore('readwrite', st => st.put(handle, idx));
     backupTargets[idx].enabled = true;
     backupTargets[idx].dirName = handle.name || ('Thư mục ' + (idx + 1));
     saveBackupTargets();
@@ -1626,20 +1882,51 @@ async function pickBackupFolder(idx) {
   }
 }
 
-function buildBackupPayload() {
-  const payload = {
-    app: "LichLamViecXN_BM_XN_006_04",
-    version: "v10",
-    exportedAt: new Date().toISOString(),
-    data: appState
-  };
-  const d = new Date();
-  const pad = n => String(n).padStart(2, '0');
+async function buildBackupPayload() {
+  const payload = await window.buildUnifiedBackupJson();
+  const d = new Date(), pad = n => String(n).padStart(2, '0');
   const stamp = `${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}`;
-  return {
-    filename: `Sao-luu-Lich-XN-${stamp}.json`,
-    jsonStr: JSON.stringify(payload, null, 2)
-  };
+  return { filename: `Sao-luu-Lich-XN-${stamp}.json`, jsonStr: JSON.stringify(payload, null, 2) };
+}
+
+// Nhớ thư mục đã chọn sau khi tải lại trang
+function dirStore(mode, fn) {
+  return new Promise(res => {
+    const open = indexedDB.open('xn-backup', 1);
+    open.onupgradeneeded = () => open.result.createObjectStore('dirs');
+    open.onerror = () => res(null);
+    open.onsuccess = () => {
+      const tx = open.result.transaction('dirs', mode), r = fn(tx.objectStore('dirs'));
+      tx.oncomplete = () => res(r && r.result);
+      tx.onerror = () => res(null);
+    };
+  });
+}
+[0, 1, 2].forEach(async i => { const h = await dirStore('readonly', st => st.get(i)); if (h) backupDirHandles[i] = h; });
+
+function openSyncModal() {
+  if (!requireAuth()) return;
+  document.getElementById('syncSlots').innerHTML = backupTargets.map((t, i) => `
+    <label class="modal-item"><input type="radio" name="syncSlot" value="${i}" ${i === 0 ? 'checked' : ''}>
+      <span><b>Vị trí ${i + 1}</b> — ${backupDirHandles[i] ? backupDirHandles[i].name : 'chưa gắn thư mục (chọn file)'}</span></label>`).join('');
+  document.getElementById('syncModal').classList.remove('hidden');
+}
+async function runSync() {
+  const i = +document.querySelector('input[name="syncSlot"]:checked').value;
+  document.getElementById('syncModal').classList.add('hidden');
+  const dir = backupDirHandles[i];
+  if (!dir) return triggerJSONImport();
+  try {
+    if (await dir.requestPermission({ mode: 'read' }) !== 'granted') return toast('Chưa được cấp quyền đọc thư mục');
+    let newest = null;
+    for await (const h of dir.values()) {
+      if (h.kind === 'file' && /^Sao-luu-Lich-XN-.*\.json$/.test(h.name) && (!newest || h.name > newest.name)) newest = h;
+    }
+    if (!newest) return toast('Vị trí này chưa có file sao lưu');
+    importJSONFile({ target: { files: [await newest.getFile()] } });
+  } catch (e) {
+    alert('Không đọc được thư mục: ' + e.message);
+  }
 }
 
 function downloadJSONBlob(pkg, slotIdx) {
@@ -1657,7 +1944,7 @@ async function runMultiLocationBackup() {
     alert('Vui lòng tick chọn ít nhất 1 trong 3 vị trí sao lưu!');
     return;
   }
-  const pkg = buildBackupPayload();
+  const pkg = await buildBackupPayload();
   let okCount = 0;
   let fallbackCount = 0;
 
@@ -1707,7 +1994,7 @@ function importJSONFile(event) {
   reader.onload = function(e) {
     try {
       const parsed = JSON.parse(e.target.result);
-      const nextState = (parsed && parsed.data && Array.isArray(parsed.data.employees)) ? parsed.data : parsed;
+      const nextState = (parsed && parsed.scheduleState) ? parsed.scheduleState : (parsed && parsed.data && Array.isArray(parsed.data.employees)) ? parsed.data : parsed;
       if (!nextState || !Array.isArray(nextState.employees) || !Array.isArray(nextState.positions)) {
         alert('File JSON không đúng định dạng dữ liệu của phần mềm Lịch Làm Việc XN!');
         return;
@@ -1755,6 +2042,7 @@ function requireAuth() {
 }
 
 function updateAuthUI() {
+  checkNegativeAlarm();
   document.body.classList.toggle('readonly-mode', !isLoggedIn);
   const statusEl = document.getElementById('authStatus');
   const btnLogin = document.getElementById('btnLogin');
@@ -1830,6 +2118,8 @@ function submitLogin() {
   if (AUTH_ACCOUNTS[u] && AUTH_ACCOUNTS[u] === p) {
     isLoggedIn = true;
     currentUser = u;
+    if (localStorage.getItem(STORAGE_KEY)) appState = loadState();
+    initHeader();
     authExpireAt = Date.now() + AUTO_LOGOUT_MS;
     sessionStorage.setItem(AUTH_SESSION_KEY, JSON.stringify({ user: currentUser, expireAt: authExpireAt }));
     closeLoginModal();
@@ -1880,12 +2170,15 @@ function escJsStr(s) {
   return String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
 }
 
-function renderFramedCell(posKey, dayIdx, label, list) {
+function renderFramedCell(posKey, dayIdx, label, list, tags) {
+  const leaves = weekLeaveMap(dayIdx);
   const keyArg = typeof posKey === 'string' ? `'${escJsStr(posKey)}'` : posKey;
   const labelEsc = escJsStr(label);
   const itemsHtml = (list || []).map((rawName, i) => {
     const rawEsc = escJsStr(rawName);
-    return `<div class="emp-frame" onclick="event.stopPropagation(); openReplaceModal(${keyArg}, ${dayIdx}, '${labelEsc}', ${i}, '${rawEsc}')" title="Click để thay thế hoặc cho nghỉ">${shortName(rawName)}</div>`;
+    const off = offAt(rawName, posKey, dayIdx, leaves);
+    const offTag = off ? ` <span class="off-mark">${leaves[rawName.replace(' (kèm)', '')] === 'pm' ? 'NGHỈ CHIỀU' : 'NGHỈ'}</span>` : '';
+    return `<div class="emp-frame${off ? ' on-leave' : ''}" onclick="event.stopPropagation(); openReplaceModal(${keyArg}, ${dayIdx}, '${labelEsc}', ${i}, '${rawEsc}')" title="Click để thay thế hoặc cho nghỉ">${shortName(rawName)}${tags && tags[i] ? ` <span class="${tags[i] === '(C)' ? 'c-mark' : 'c-badge'}">${tags[i]}</span>` : ''}${offTag}</div>`;
   }).join('');
   return `<div class="chip-list">${itemsHtml}<button type="button" class="cell-add-btn" onclick="event.stopPropagation(); openCellModal(${keyArg}, ${dayIdx}, '${labelEsc}')">+ Chọn/Sửa</button></div>`;
 }
@@ -1921,9 +2214,9 @@ function openReplaceModal(posKey, dayIdx, label, itemIndex, rawName) {
   const wk = weekKey(appState.currentWeek);
   const isKem = rawName.endsWith(' (kèm)');
   const currentBase = rawName.replace(' (kèm)', '');
-  const posIdx = typeof posKey === 'number' ? posKey : -1;
+  const posIdx = skillOf(posKey);
 
-  replaceContext = { wk, key: `${posKey}_${dayIdx}`, posIdx, dayIdx, label, itemIndex, rawName, isKem, currentBase };
+  replaceContext = { wk, posKey, key: `${posKey}_${dayIdx}`, posIdx, dayIdx, label, itemIndex, rawName, isKem, currentBase };
   document.getElementById('replaceTitle').textContent = `Thay thế: ${currentBase}`;
   document.getElementById('replaceSubtitle').textContent = `${label} — Ngày ${dayIdx + 1} của Tuần ${appState.currentWeek}`;
   document.getElementById('replaceSearch').value = '';
@@ -1941,6 +2234,8 @@ function renderReplaceLists() {
   const { wk, posIdx, dayIdx, currentBase } = replaceContext;
   const q = (document.getElementById('replaceSearch').value || '').toLowerCase().trim();
   const busy = getBusySetForDay(wk, dayIdx);
+  const map = weekLeaveMap(dayIdx);
+  Object.keys(map).forEach(n => { if (offAt(n, replaceContext.posKey, dayIdx, map)) busy.add(n); });
   const workCount = getWorkCountInWeek(wk);
 
   const pool = appState.employees.filter(emp => emp !== currentBase && !busy.has(emp));
@@ -2081,7 +2376,9 @@ async function loadLeaveBalancesFromCloud() {
 
 async function saveLeaveBalancesToCloud() {
   if (!requireAuth()) return;
-  const pass = prompt('Xác nhận mật khẩu admin / người xếp lịch để lưu ngày phép & bù:', '123456') || '123456';
+  const bad = Object.keys(leaveBalances).filter(e => Number(leaveBalances[e].phep) < 0);
+  if (bad.length) { alert('Ngày phép không được âm: ' + bad.join(', ')); return; }
+  const pass = prompt('Xác nhận mật khẩu admin / người xếp lịch để lưu ngày phép & bù:', '') || '';
   try {
     const r = await fetch('/api/leaves', {
       method: 'POST',
@@ -2112,7 +2409,7 @@ function renderBalancesTab() {
     html += `<tr>
       <td>${i + 1}</td>
       <td style="text-align:left;font-weight:600;">${emp}</td>
-      <td><input type="number" step="0.5" value="${b.phep}" style="width:90px;text-align:center;" onchange="leaveBalances['${esc}'].phep=parseFloat(this.value)||0;"></td>
+      <td><input type="number" step="0.5" value="${b.phep}" style="width:90px;text-align:center;" min="0" onchange="if(parseFloat(this.value)<0){alert('Ngày phép không được âm!');this.value=0;} leaveBalances['${esc}'].phep=parseFloat(this.value)||0;"></td>
       <td><input type="number" step="0.5" value="${b.bu}" style="width:90px;text-align:center;" onchange="leaveBalances['${esc}'].bu=parseFloat(this.value)||0;"></td>
     </tr>`;
   });
@@ -2182,7 +2479,7 @@ function renderCompTab() {
     dates.forEach((d, di) => {
       const ds = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
       if (d.getDay() === 6 || holSet.has(ds)) {
-        const crew = (appState.grid && appState.grid[wk] && appState.grid[wk][`TRUC_${di}`]) || [];
+        const crew = (appState.cells && appState.cells[wk] && appState.cells[wk][`TRUC_${di}`]) || [];
         const chips = crew.length ? crew.map(emp => {
           const done = !!(cloudCompCredits[ds] && cloudCompCredits[ds][emp]);
           const bu = (leaveBalances[emp] && leaveBalances[emp].bu) || 0;
@@ -2201,7 +2498,7 @@ async function addHolidayCloud() {
   const date = document.getElementById('holDateInp').value;
   const name = (document.getElementById('holNameInp').value || '').trim() || 'Ngày lễ';
   if (!date) return alert('Chọn ngày lễ!');
-  const pass = prompt('Xác nhận mật khẩu:', '123456') || '123456';
+  const pass = prompt('Xác nhận mật khẩu:', '') || '';
   const next = [...cloudHolidays, { date, name }];
   const r = await fetch('/api/leaves', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ action:'save_holidays', holidays: next, password: pass }) });
   const j = await r.json();
@@ -2209,7 +2506,7 @@ async function addHolidayCloud() {
 }
 
 async function removeHolidayCloud(idx) {
-  const pass = prompt('Xác nhận mật khẩu để xóa ngày lễ:', '123456') || '123456';
+  const pass = prompt('Xác nhận mật khẩu để xóa ngày lễ:', '') || '';
   const next = cloudHolidays.filter((_, i) => i !== idx);
   const r = await fetch('/api/leaves', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ action:'save_holidays', holidays: next, password: pass }) });
   const j = await r.json();
@@ -2217,7 +2514,7 @@ async function removeHolidayCloud(idx) {
 }
 
 async function toggleCompCreditCloud(ds, emp) {
-  const pass = prompt('Xác nhận mật khẩu:', '123456') || '123456';
+  const pass = prompt('Xác nhận mật khẩu:', '') || '';
   const r = await fetch('/api/leaves', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ action:'toggle_comp_credit', date: ds, employee: emp, password: pass }) });
   const j = await r.json();
   if (j.ok && j.data) {
@@ -2285,7 +2582,7 @@ async function createAccCloud() {
   const u = (document.getElementById('newAccUser').value || '').trim();
   const p = (document.getElementById('newAccPass').value || '').trim();
   if (!u || !p) return alert('Nhập đủ tài khoản và mật khẩu!');
-  const adminPass = prompt('Nhập mật khẩu admin để xác nhận tạo:', '123456') || '';
+  const adminPass = prompt('Nhập mật khẩu admin để xác nhận tạo:', '') || '';
   const next = Object.assign({}, cloudAccounts);
   next[u] = { pass: p, isAdmin: false, perms: { edit_schedule:true, manage_balances:true, approve_leave:true, delete_leave:true } };
   const r = await fetch('/api/leaves', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ action:'save_accounts', accounts: next, password: adminPass }) });
@@ -2306,7 +2603,7 @@ async function deleteAccCloud(u) {
 switchTab = function(tab, btn) {
   document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
   if (btn) btn.classList.add('active');
-  ['schedule','groups','tua','matrix','stats','balances','comp','history','accounts'].forEach(id => {
+  ['schedule','groups','tua','matrix','stats','quotas','balances','comp','history','accounts'].forEach(id => {
     const el = document.getElementById('view-' + id);
     if (el) el.classList.toggle('hidden', id !== tab);
   });
@@ -2319,17 +2616,27 @@ switchTab = function(tab, btn) {
   if (tab === 'comp') { loadLeaveBalancesFromCloud(); renderCompTab(); }
   if (tab === 'history') { loadLeaveBalancesFromCloud(); renderHistoryTab(); }
   if (tab === 'accounts') { loadLeaveBalancesFromCloud(); renderAccountsTab(); }
+  if (tab === 'quotas') renderQuotasTab();
 };
 
 restoreAuthSession();
+updateAuthUI();
 initHeader();
-(function ensureInitialSchedule() {
-  const wk = weekKey(appState.currentWeek);
-  const hasAny = appState.cells && appState.cells[wk] && Object.keys(appState.cells[wk]).length > 0;
-  if (!hasAny) {
-    isLoggedIn = true; autoScheduleWeek(); isLoggedIn = false;
-  } else {
-    renderSchedule();
+renderSchedule();
+
+// Chưa đăng nhập: hiển thị lịch chính thức trên máy chủ (không ghi vào máy này)
+(async function loadPublishedSchedule() {
+  if (isLoggedIn) return;
+  try {
+    const j = await (await fetch('/api/schedule')).json();
+    if (!isLoggedIn && j.ok && j.state && Array.isArray(j.state.employees) && j.state.employees.length) {
+      const v = { currentMonth: appState.currentMonth, currentYear: appState.currentYear, currentWeek: appState.currentWeek };
+      appState = Object.assign(createDefaultState(), j.state, v);
+      initHeader();
+      renderSchedule();
+    }
+  } catch (e) {
+    toast('Không tải được lịch từ máy chủ');
   }
 })();
 </script>
@@ -2704,22 +3011,9 @@ initHeader();
   }
 
   window.editMergedLeaveCell = function(rowKey, wk, dayIdx, label) {
-    if (!hasValidSession()) {
-      alert('Bạn phải đăng nhập tài khoản xếp lịch mới được xếp ' + label + '!');
-      return;
-    }
-    if (!window.appState) return;
-    if (!window.appState.cells) window.appState.cells = {};
-    if (!window.appState.cells[wk]) window.appState.cells[wk] = {};
-    const ck = `${rowKey}_${dayIdx}`;
-    const cur = Array.isArray(window.appState.cells[wk][ck]) ? window.appState.cells[wk][ck] : [];
-    const nextStr = prompt(`${label} — Ngày thứ ${dayIdx + 2}\nNhập tên nhân viên (cách nhau bằng dấu phẩy):`, cur.join(', '));
-    if (nextStr === null) return;
-    window.appState.cells[wk][ck] = nextStr.split(',').map(s => s.trim()).filter(Boolean);
-    if (typeof window.saveState === 'function') window.saveState();
-    else if (typeof window.persistState === 'function') window.persistState();
-    appendLeaveRows();
+    openCellModal(rowKey, dayIdx, label);
   };
+  window.appendLeaveRows = appendLeaveRows;
 
   function appendLeaveRows() {
     const tbl = document.getElementById('scheduleTable');
@@ -2754,7 +3048,7 @@ initHeader();
         const d = dates[di];
         if (row.mode === 'leave') {
           const ds = d ? isoOf(d) : '';
-          const list = ds ? _cachedLeaves.filter(lv => (lv.leaveDate === ds || lv.date === ds) && (lv.leaveType === row.key || lv.type === row.key)) : [];
+          const list = ds ? _cachedLeaves.filter(lv => leaveDateOf(lv) === ds && (lv.leaveType === row.key || lv.type === row.key)) : [];
           const chips = list.map(lv => {
             const stCls = lv.status || 'pending';
             return `<span class="lv-chip ${stCls}">${lv.employee}</span>`;
@@ -2784,10 +3078,19 @@ initHeader();
       const j = await r.json();
       if (j && j.ok && j.data && Array.isArray(j.data.requests)) {
         _cachedLeaves = j.data.requests;
+        const changed = JSON.stringify(window.cachedLeaves || []) !== JSON.stringify(_cachedLeaves);
+        window.cachedLeaves = _cachedLeaves;
+        window.cachedBalances = j.data.balances || {};
+        checkNegativeAlarm();
+        if (changed && typeof window.renderSchedule === 'function') window.renderSchedule();
+        else appendLeaveRows();
+        return true;
       }
     } catch (e) {}
     appendLeaveRows();
+    return false;
   }
+  window.refreshLeaves = refreshLeaves;
 
   document.addEventListener('DOMContentLoaded', refreshLeaves);
   setTimeout(refreshLeaves, 250);
@@ -2892,35 +3195,6 @@ initHeader();
 </script>
 
 
-<script id="seedWeek1DocxScript">
-(function seedWeek1FromDocx() {
-  const W1_KEY = '2027-01-W1';
-  const W1_DATA = {"TRUC_0": ["Vinh", "Anh", "My", "Nhi"], "TRUC_1": ["Huệ", "Hằng", "Thoa.L", "Thiện"], "TRUC_2": ["Vi", "Trúc", "Mơ", "Vương", "B.Ngọc"], "TRUC_3": ["Giao", "Huấn", "H.Nhiên", "Chinh"], "TRUC_4": ["Quang", "Ngoan", "Đang", "Nguyên"], "TRUC_5": ["Oanh", "Yến", "An", "N.Phúc"], "TRUC_6": ["Vinh", "Anh", "My", "Nhi"], "RA_TRUC_0": ["Oanh", "Yến", "An", "N.Phúc"], "RA_TRUC_1": ["Vinh", "Anh", "My", "Nhi"], "RA_TRUC_2": ["Huệ", "Hằng", "Thoa.L", "Thiện"], "RA_TRUC_3": ["Vi", "Trúc", "Mơ", "Vương", "B.Ngọc"], "RA_TRUC_4": ["Giao", "Huấn", "H.Nhiên", "Chinh"], "RA_TRUC_5": ["DV: tua Vi"], "RA_TRUC_6": [], "NB_CHINH_0": ["T.Anh", "Vương"], "NB_CHINH_1": ["Huấn", "M.Ngọc"], "NB_CHINH_2": ["Nguyên", "H.Phúc"], "NB_CHINH_3": ["Trinh", "T.Anh"], "NB_CHINH_4": ["N.Phúc", "Nghĩa"], "NB_CHINH_5": [], "NB_CHINH_6": [], "NB_PHU_0": ["Hương"], "NB_PHU_1": ["Nguyên", "Liên"], "NB_PHU_2": ["T.Anh", "Oanh"], "NB_PHU_3": ["Hương", "Liên"], "NB_PHU_4": ["Mơ", "Liên"], "NB_PHU_5": [], "NB_PHU_6": [], "BAM_DUONG_0": ["Vi"], "BAM_DUONG_1": ["H.Nhiên"], "BAM_DUONG_2": ["Ngoan"], "BAM_DUONG_3": ["N.Phúc"], "BAM_DUONG_4": ["T.Anh"], "BAM_DUONG_5": [], "BAM_DUONG_6": [], "IN_KQ_0": ["Ng.Trú"], "IN_KQ_1": ["Huệ", "Hằng"], "IN_KQ_2": ["Vương", "H.Phúc"], "IN_KQ_3": ["Vinh", "Hương"], "IN_KQ_4": ["Thiện", "H.Phúc"], "IN_KQ_5": ["Thiện", "Huệ"], "IN_KQ_6": [], "NHAN_MAU_CHIEU_0": ["Vi", "Hương"], "NHAN_MAU_CHIEU_1": ["Nguyên", "H.Phúc"], "NHAN_MAU_CHIEU_2": ["T.Anh", "Hương"], "NHAN_MAU_CHIEU_3": ["Thiện", "Liên"], "NHAN_MAU_CHIEU_4": ["T.Anh", "Thiện"], "NHAN_MAU_CHIEU_5": [], "NHAN_MAU_CHIEU_6": [], "SHPT_0": ["Hân", "Lang", "C.Nhiên"], "SHPT_1": ["Hân", "Lang", "C.Nhiên"], "SHPT_2": ["Hân", "Lang", "C.Nhiên"], "SHPT_3": ["Lang", "Hân", "C.Nhiên"], "SHPT_4": ["Lang", "Hân", "C.Nhiên"], "SHPT_5": [], "SHPT_6": [], "GIUN_0": ["Đang"], "GIUN_1": ["Đang"], "GIUN_2": ["Đang"], "GIUN_3": ["Đang"], "GIUN_4": ["Trinh"], "GIUN_5": [], "GIUN_6": [], "SH_TRUC_0": ["My/H.Phúc", "Anh"], "SH_TRUC_1": ["Thoa.L", "Thiện"], "SH_TRUC_2": ["Vương", "Trúc/B.Ngọc"], "SH_TRUC_3": ["Giao", "Chinh/M.Ngọc"], "SH_TRUC_4": ["Đang", "Quang"], "SH_TRUC_5": [], "SH_TRUC_6": [], "SH_LY_TAM_0": ["Huấn", "Nghĩa"], "SH_LY_TAM_1": ["Nghĩa", "Oanh"], "SH_LY_TAM_2": ["M.Ngọc", "Thảo"], "SH_LY_TAM_3": ["Hằng", "Quang"], "SH_LY_TAM_4": ["Hằng", "San"], "SH_LY_TAM_5": [], "SH_LY_TAM_6": [], "SH_MD_0": ["M.Ngọc"], "SH_MD_1": ["Hương"], "SH_MD_2": ["Quang"], "SH_MD_3": ["Nghĩa"], "SH_MD_4": ["M.Ngọc"], "SH_MD_5": [], "SH_MD_6": [], "QC_0": ["Giao"], "QC_1": ["Vi"], "QC_2": ["Huấn"], "QC_3": ["Vinh"], "QC_4": ["Vinh"], "QC_5": [], "QC_6": [], "SH_LUU_MAU_0": ["Huấn"], "SH_LUU_MAU_1": ["Nghĩa"], "SH_LUU_MAU_2": ["M.Ngọc"], "SH_LUU_MAU_3": ["Hằng"], "SH_LUU_MAU_4": ["Hằng"], "SH_LUU_MAU_5": [], "SH_LUU_MAU_6": [], "CONG_SO_0": ["San"], "CONG_SO_1": ["San", "Thảo"], "CONG_SO_2": ["San", "Thảo"], "CONG_SO_3": ["Thảo"], "CONG_SO_4": ["Thảo", "San"], "CONG_SO_5": [], "CONG_SO_6": [], "HH_TRUC_0": ["Vinh", "Nhi"], "HH_TRUC_1": ["Huệ", "Hằng"], "HH_TRUC_2": ["Vi", "Mơ"], "HH_TRUC_3": ["H.Nhiên", "Huấn"], "HH_TRUC_4": ["Ngoan/Hương", "Nguyên"], "HH_TRUC_5": [], "HH_TRUC_6": [], "HH_CHAY_MAU_0": ["Nguyên"], "HH_CHAY_MAU_1": ["N.Phúc"], "HH_CHAY_MAU_2": ["Nghĩa"], "HH_CHAY_MAU_3": ["Huệ", "M.Ngọc"], "HH_CHAY_MAU_4": ["H.Phúc"], "HH_CHAY_MAU_5": [], "HH_CHAY_MAU_6": [], "HH_PHAT_MAU_0": ["H.Phúc"], "HH_PHAT_MAU_1": ["Liên"], "HH_PHAT_MAU_2": ["Liên"], "HH_PHAT_MAU_3": ["Hương"], "HH_PHAT_MAU_4": ["Hương"], "HH_PHAT_MAU_5": [], "HH_PHAT_MAU_6": [], "HH_NUOC_TIEU_0": ["B.Ngọc", "Nghĩa"], "HH_NUOC_TIEU_1": ["Giao"], "HH_NUOC_TIEU_2": ["N.Phúc"], "HH_NUOC_TIEU_3": ["Nguyên"], "HH_NUOC_TIEU_4": ["Yến"], "HH_NUOC_TIEU_5": [], "HH_NUOC_TIEU_6": [], "HH_GUI_MAU_0": ["Liên"], "HH_GUI_MAU_1": ["T.Anh"], "HH_GUI_MAU_2": ["Trinh"], "HH_GUI_MAU_3": ["San"], "HH_GUI_MAU_4": ["B.Ngọc"], "HH_GUI_MAU_5": [], "HH_GUI_MAU_6": [], "HH_DOC_LAME_0": ["Huệ"], "HH_DOC_LAME_1": ["Oanh"], "HH_DOC_LAME_2": ["Giao"], "HH_DOC_LAME_3": ["Huệ"], "HH_DOC_LAME_4": ["Huệ"], "HH_DOC_LAME_5": [], "HH_DOC_LAME_6": [], "HH_LUU_MAU_0": ["Nguyên"], "HH_LUU_MAU_1": ["N.Phúc"], "HH_LUU_MAU_2": ["Nghĩa"], "HH_LUU_MAU_3": ["M.Ngọc"], "HH_LUU_MAU_4": ["H.Phúc"], "HH_LUU_MAU_5": [], "HH_LUU_MAU_6": [], "KHO_VT_HC_0": ["Chí", "B.Ngọc"], "KHO_VT_HC_1": ["B.Ngọc"], "KHO_VT_HC_2": ["X.Anh"], "KHO_VT_HC_3": ["X.Anh"], "KHO_VT_HC_4": ["X.Anh"], "KHO_VT_HC_5": [], "KHO_VT_HC_6": [], "HANH_CHINH_0": ["Hiển", "Mai", "Minh"], "HANH_CHINH_1": ["Hiển", "Minh", "Chí"], "HANH_CHINH_2": ["Hiển", "Minh", "Chí"], "HANH_CHINH_3": ["Hiển", "Minh", "Chí", "Mai"], "HANH_CHINH_4": ["Hiển", "Minh", "Chí", "Mai", "Mơ"], "HANH_CHINH_5": [], "HANH_CHINH_6": [], "QLCL_0": ["Quang"], "QLCL_1": ["Vương", "Quang", "Ngoan", "H.Nhiên"], "QLCL_2": ["Vi", "Nhi", "Vinh", "H.Nhiên", "Ngoan", "Giao"], "QLCL_3": ["Oanh", "Ngoan", "Quang", "Nhi"], "QLCL_4": ["Oanh", "Vi", "Nhi", "Chăm"], "QLCL_5": [], "QLCL_6": [], "VS_0": ["Trúc", "Ngoan", "Chinh"], "VS_1": ["Trúc", "Chinh", "An"], "VS_2": ["An", "Chinh", "Trúc"], "VS_3": ["Chinh", "An", "Thoa.L"], "VS_4": ["An", "Thoa.L", "Ngoan"], "VS_5": [], "VS_6": [], "DI_HOC_0": [], "DI_HOC_1": [], "DI_HOC_2": ["My"], "DI_HOC_3": ["My"], "DI_HOC_4": ["My"], "DI_HOC_5": [], "DI_HOC_6": [], "CONG_TAC_0": ["Diệp", "Trang"], "CONG_TAC_1": ["Diệp", "Trang"], "CONG_TAC_2": ["Diệp", "Trang"], "CONG_TAC_3": ["Diệp", "Trang"], "CONG_TAC_4": ["Diệp", "Trang"], "CONG_TAC_5": [], "CONG_TAC_6": []};
-
-  function applySeed(force) {
-    if (!window.appState) return;
-    window.appState.currentYear = 2027;
-    window.appState.currentMonth = 1;
-    window.appState.currentWeek = 1;
-    if (!window.appState.cells) window.appState.cells = {};
-    const existing = window.appState.cells[W1_KEY];
-    const isEmpty = !existing || Object.keys(existing).length === 0;
-    if (force || isEmpty) {
-      window.appState.cells[W1_KEY] = JSON.parse(JSON.stringify(W1_DATA));
-      if (typeof window.renderSchedule === 'function') window.renderSchedule();
-      if (typeof window.saveState === 'function') window.saveState();
-    }
-  }
-
-  window.seedWeek1DocxNow = function() {
-    applySeed(true);
-    alert('Đã nạp sẵn dữ liệu Tuần 1 (04/01/2027 - 10/01/2027) theo file Word!');
-  };
-
-  document.addEventListener('DOMContentLoaded', () => setTimeout(() => applySeed(false), 200));
-  setTimeout(() => applySeed(false), 800);
-})();
-</script>
 
 
 <style id="v213Style">
@@ -3106,8 +3380,6 @@ initHeader();
   });
   setTimeout(injectControls, 300);
   setInterval(highlightNegativeBalances, 2000);
-  // Tự động đồng bộ chung 1 tiếng / lần (3,600,000 ms)
-  setInterval(() => window.syncAndDownloadUnifiedJson(true), 3600000);
 })();
 </script>
 
@@ -3149,64 +3421,6 @@ initHeader();
 </script>
 
 
-<script id="v215UnifiedBackupScript">
-(function initV215() {
-  function removeBottomAccountBars() {
-    document.querySelectorAll('div, section, form').forEach(el => {
-      if (el.closest('#modal, .modal, #adminPassModal, #v213ControlBar, .topbar')) return;
-      const txt = (el.textContent || '').trim();
-      if (txt.includes('Sao lưu / Khôi phục Tài khoản (JSON)') && el.querySelector('input[type="file"]')) {
-        el.remove();
-      }
-    });
-  }
-
-  // Ensure clicking "Sao lưu JSON" in the top-right triggers a FULL software backup (including accounts)
-  window.backupAllSoftwareJson = async function() {
-    if (typeof window.buildUnifiedBackupJson === 'function') {
-      const payload = await window.buildUnifiedBackupJson();
-      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
-      a.href = url;
-      a.download = `sao-luu-toan-bo-xn-${stamp}.json`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      URL.revokeObjectURL(url);
-      if (typeof toast === 'function') toast('Đã sao lưu toàn bộ phần mềm (JSON)');
-      return;
-    }
-    if (typeof window.syncAndDownloadUnifiedJson === 'function') {
-      return window.syncAndDownloadUnifiedJson(false);
-    }
-  };
-
-  function bindTopRightBackupBtn() {
-    const topbar = document.querySelector('.topbar');
-    if (!topbar) return;
-    topbar.querySelectorAll('button').forEach(btn => {
-      const t = (btn.textContent || '').trim().toLowerCase();
-      if (t === 'sao lưu json' && !btn.dataset.v215Bound) {
-        btn.dataset.v215Bound = '1';
-        btn.onclick = function(e) {
-          e.preventDefault();
-          e.stopPropagation();
-          window.backupAllSoftwareJson();
-        };
-      }
-    });
-  }
-
-  document.addEventListener('DOMContentLoaded', () => {
-    removeBottomAccountBars();
-    bindTopRightBackupBtn();
-  });
-  setTimeout(() => { removeBottomAccountBars(); bindTopRightBackupBtn(); }, 250);
-  setInterval(() => { removeBottomAccountBars(); bindTopRightBackupBtn(); }, 1500);
-})();
-</script>
 
 
 <style id="v216Style">
@@ -3240,7 +3454,7 @@ initHeader();
       // 2. Remove legacy "Đồng bộ JSON" button (keep "Đồng bộ JSON chung")
       topbar.querySelectorAll('button').forEach(btn => {
         const txt = (btn.textContent || '').trim();
-        if (txt === 'Đồng bộ JSON') {
+        if (txt === 'Đồng bộ JSON' && btn.classList.contains('v213-btn-sync')) {
           btn.remove();
         }
       });
@@ -3318,176 +3532,6 @@ initHeader();
 </script>
 
 
-<script id="v217ManualConflictGuard">
-(function initManualConflictGuard() {
-  function normName(s) {
-    return String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
-  }
-
-  function shiftOfKey(key) {
-    const k = String(key || '').toUpperCase();
-    // Nhận bệnh — Phụ: sáng nhận bệnh, chiều chuyển vị trí khác
-    if (k.includes('NB_PHU') || k.includes('NHAN_BENH_PHU') || k.includes('NHẬN BỆNH — PHỤ') || k.includes('NHẬN BỆNH - PHỤ')) {
-      return 'MORNING';
-    }
-    // Nhận mẫu N. Trú chiều: chiều
-    if (k.includes('NHAN_MAU_CHIEU') || k.includes('CHIEU')) {
-      return 'AFTERNOON';
-    }
-    return 'FULL';
-  }
-
-  function parseCellKey(cellKey) {
-    const m = String(cellKey || '').match(/^(.*)_(\d+)$/);
-    if (!m) return { pos: String(cellKey || ''), day: -1 };
-    return { pos: m[1], day: parseInt(m[2], 10) };
-  }
-
-  function collectDayAssignments(wk, dayIdx, excludePos) {
-    const st = window.appState;
-    const result = [];
-    if (!st) return result;
-    const cells = (st.cells && st.cells[wk]) || (st.grid && st.grid[wk]) || {};
-    Object.entries(cells).forEach(([ck, list]) => {
-      if (!Array.isArray(list) || !list.length) return;
-      const { pos, day } = parseCellKey(ck);
-      if (day !== dayIdx) return;
-      if (excludePos && pos === excludePos) return;
-      const shift = shiftOfKey(pos);
-      list.forEach(emp => {
-        result.push({ emp: String(emp || '').trim(), pos, shift });
-      });
-    });
-    return result;
-  }
-
-  function canAssignShift(existingShift, incomingShift) {
-    // Nếu đã làm nguyên ngày (FULL) ở vị trí khác -> KHÔNG được làm thêm vị trí nào trong ngày
-    if (existingShift === 'FULL') return false;
-    // Nếu định xếp nguyên ngày (FULL) mà đã có ca sáng hoặc chiều ở vị trí khác -> KHÔNG cho phép
-    if (incomingShift === 'FULL') return false;
-    // Nếu cùng buổi (MORNING + MORNING hoặc AFTERNOON + AFTERNOON) -> trùng lịch
-    if (existingShift === incomingShift) return false;
-    // Hợp lệ duy nhất: MORNING + AFTERNOON (VD: sáng Nhận bệnh - Phụ, chiều Đọc Lame / vị trí khác)
-    return true;
-  }
-
-  window.validateManualAssignments = function(wk, dayIdx, targetPos, candidates) {
-    const incomingShift = shiftOfKey(targetPos);
-    const existing = collectDayAssignments(wk, dayIdx, targetPos);
-    const conflicts = [];
-
-    (candidates || []).forEach(rawEmp => {
-      const emp = String(rawEmp || '').trim();
-      if (!emp) return;
-      const nEmp = normName(emp);
-      const hits = existing.filter(x => normName(x.emp) === nEmp);
-      for (const h of hits) {
-        if (!canAssignShift(h.shift, incomingShift)) {
-          conflicts.push({ emp, pos: h.pos, shift: h.shift, incomingShift });
-        }
-      }
-    });
-    return conflicts;
-  };
-
-  function formatConflictMessage(conflicts) {
-    return conflicts.map(c => {
-      const curLabel = c.shift === 'FULL' ? 'nguyên ngày' : (c.shift === 'MORNING' ? 'buổi sáng' : 'buổi chiều');
-      const newLabel = c.incomingShift === 'FULL' ? 'nguyên ngày' : (c.incomingShift === 'MORNING' ? 'buổi sáng' : 'buổi chiều');
-      return `- ${c.emp}: đang xếp ${curLabel} tại [${c.pos}], không thể xếp ${newLabel} thêm.`;
-    }).join('\n');
-  }
-
-  // 1. Hook saveCellModal if present
-  const origSaveCellModal = window.saveCellModal;
-  if (typeof origSaveCellModal === 'function') {
-    window.saveCellModal = function() {
-      const ctx = window.editingCell || window.currentCellCtx || null;
-      const checked = Array.from(document.querySelectorAll('#cellModalList input:checked')).map(i => i.value);
-      if (ctx && ctx.wk !== undefined && ctx.day !== undefined && ctx.pos) {
-        const conflicts = window.validateManualAssignments(ctx.wk, ctx.day, ctx.pos, checked);
-        if (conflicts.length) {
-          alert('KHÔNG THỂ LƯU — TRÙNG LỊCH TRONG NGÀY:\n' + formatConflictMessage(conflicts));
-          return;
-        }
-      }
-      return origSaveCellModal.apply(this, arguments);
-    };
-  }
-
-  // 2. Hook editMergedLeaveCell (ĐI HỌC / CÔNG TÁC)
-  const origEditMerged = window.editMergedLeaveCell;
-  if (typeof origEditMerged === 'function') {
-    window.editMergedLeaveCell = function(rowKey, wk, dayIdx, label) {
-      const st = window.appState;
-      const prev = (st && st.cells && st.cells[wk] && st.cells[wk][`${rowKey}_${dayIdx}`]) ? st.cells[wk][`${rowKey}_${dayIdx}`].slice() : [];
-      const res = origEditMerged.apply(this, arguments);
-      const next = (st && st.cells && st.cells[wk] && st.cells[wk][`${rowKey}_${dayIdx}`]) ? st.cells[wk][`${rowKey}_${dayIdx}`] : [];
-      const conflicts = window.validateManualAssignments(wk, dayIdx, rowKey, next);
-      if (conflicts.length) {
-        st.cells[wk][`${rowKey}_${dayIdx}`] = prev;
-        if (typeof window.saveState === 'function') window.saveState();
-        if (typeof window.renderSchedule === 'function') window.renderSchedule();
-        alert('KHÔNG THỂ LƯU — TRÙNG LỊCH TRONG NGÀY:\n' + formatConflictMessage(conflicts));
-      }
-      return res;
-    };
-  }
-
-  // 3. Guard appState.cells writes via Proxy if not already wrapped
-  function attachCellsGuard() {
-    const st = window.appState;
-    if (!st || !st.cells || st.cells.__v217Guarded) return;
-    st.cells = new Proxy(st.cells, {
-      set(target, wk, weekObj) {
-        if (weekObj && typeof weekObj === 'object' && !weekObj.__v217WeekGuarded) {
-          weekObj = new Proxy(weekObj, {
-            set(wTarget, ck, val) {
-              if (Array.isArray(val)) {
-                const { pos, day } = parseCellKey(ck);
-                if (day >= 0) {
-                  // Temporarily check against other keys in wTarget
-                  const snapshot = Object.assign({}, wTarget);
-                  delete snapshot[ck];
-                  const incomingShift = shiftOfKey(pos);
-                  const conflicts = [];
-                  val.forEach(emp => {
-                    const nEmp = normName(emp);
-                    if (!nEmp) return;
-                    Object.entries(snapshot).forEach(([otherKey, list]) => {
-                      if (!Array.isArray(list)) return;
-                      const o = parseCellKey(otherKey);
-                      if (o.day !== day) return;
-                      const oShift = shiftOfKey(o.pos);
-                      if (list.some(x => normName(x) === nEmp) && !canAssignShift(oShift, incomingShift)) {
-                        conflicts.push({ emp, pos: o.pos, shift: oShift, incomingShift });
-                      }
-                    });
-                  });
-                  if (conflicts.length && !window.__v217BypassGuard) {
-                    alert('KHÔNG THỂ LƯU — TRÙNG LỊCH TRONG NGÀY:\n' + formatConflictMessage(conflicts));
-                    return true;
-                  }
-                }
-              }
-              wTarget[ck] = val;
-              return true;
-            }
-          });
-          weekObj.__v217WeekGuarded = true;
-        }
-        target[wk] = weekObj;
-        return true;
-      }
-    });
-    st.cells.__v217Guarded = true;
-  }
-
-  document.addEventListener('DOMContentLoaded', () => setTimeout(attachCellsGuard, 300));
-  setTimeout(attachCellsGuard, 900);
-})();
-</script>
 
 
 <style id="v218DinhMucStyle">
@@ -3532,583 +3576,11 @@ initHeader();
 }
 </style>
 
-<script id="v218DinhMucScript">
-(function initV218Quotas() {
-  const QUOTA_STORAGE_KEY = 'BM_XN_006_04_QUOTAS_V218';
-
-  const RULE_LABELS = {
-    same_person: 'Bắt buộc 1 người làm Sáng & Chiều',
-    split_sc: 'Tách Sáng 1 người / Chiều 1 người',
-    morning_only: 'Chỉ làm sáng',
-    afternoon_only: 'Chỉ làm chiều'
-  };
-
-  const DEFAULT_QUOTAS = {
-    "TRUC":                { name: "TRỰC",                          morning: 4, afternoon: 4, rules: ["same_person"], requireSamePerson: true },
-    "RA_TRUC":             { name: "RA TRỰC",                       morning: 0, afternoon: 0, rules: ["split_sc"], requireSamePerson: false },
-    "NB_CHINH":            { name: "NHẬN BỆNH CHÍNH",               morning: 2, afternoon: 2, rules: ["same_person"], requireSamePerson: true },
-    "NB_PHU":              { name: "NHẬN BỆNH PHỤ",                 morning: 2, afternoon: 0, rules: ["morning_only"], requireSamePerson: false },
-    "BAM_DUONG":           { name: "BẤM ĐƯỜNG",                     morning: 1, afternoon: 0, rules: ["morning_only"], requireSamePerson: false },
-    "IN_KQ":               { name: "IN KẾT QUẢ NGOẠI TRÚ",          morning: 1, afternoon: 0, rules: ["morning_only"], requireSamePerson: false },
-    "NHAN_MAU_CHIEU":      { name: "TRẢ KẾT QUẢ NGOẠI TRÚ",         morning: 0, afternoon: 1, rules: ["afternoon_only"], requireSamePerson: false },
-    "SH_NHAN_MAU_NOI_TRU": { name: "NHẬN MẪU NỘI TRÚ",              morning: 1, afternoon: 1, rules: ["same_person"], requireSamePerson: true },
-    "SH_IN_KQ_NOI_TRU":    { name: "IN KẾT QUẢ NỘI TRÚ",            morning: 1, afternoon: 1, rules: ["same_person"], requireSamePerson: true },
-    "SH_TRUC":             { name: "TRỰC SINH HÓA",                 morning: 2, afternoon: 2, rules: ["same_person"], requireSamePerson: true },
-    "SH_LY_TAM":           { name: "LÊN MẪU - LƯU MẪU SINH HÓA",    morning: 2, afternoon: 1, rules: ["same_person"], requireSamePerson: true },
-    "SH_MD":               { name: "MIỄN DỊCH, TEST NHANH",         morning: 2, afternoon: 2, rules: ["same_person"], requireSamePerson: true },
-    "QC":                  { name: "QC",                            morning: 1, afternoon: 1, rules: ["same_person"], requireSamePerson: true },
-    "SH_LUU_MAU":          { name: "LƯU MẪU SINH HÓA",              morning: 1, afternoon: 1, rules: ["same_person"], requireSamePerson: true },
-    "CONG_SO":             { name: "CỘNG SỔ - ZALO - CỘNG VT HC SH", morning: 1, afternoon: 1, rules: ["split_sc"], requireSamePerson: false },
-    "TNT_KSK":             { name: "THẬN NHÂN TẠO - KHÁM SỨC KHỎE", morning: 0, afternoon: 0, rules: ["split_sc"], requireSamePerson: false },
-    "HH_TRUC":             { name: "TRỰC HUYẾT HỌC",                morning: 2, afternoon: 2, rules: ["same_person"], requireSamePerson: true },
-    "HH_PHAT_MAU":         { name: "PHÁT MÁU",                      morning: 1, afternoon: 1, rules: ["same_person"], requireSamePerson: true },
-    "HH_CHAY_MAU":         { name: "CHẠY MẪU, LƯU MẪU HH",          morning: 1, afternoon: 1, rules: ["same_person"], requireSamePerson: true },
-    "HH_NUOC_TIEU":        { name: "NƯỚC TIỂU, CỘNG VT HC HH",      morning: 1, afternoon: 1, rules: ["split_sc"], requireSamePerson: false },
-    "HH_GUI_MAU":          { name: "GỬI MẪU, CỘNG MÁU",             morning: 1, afternoon: 1, rules: ["split_sc"], requireSamePerson: false },
-    "HH_DOC_LAME":         { name: "ĐỌC LAME",                      morning: 1, afternoon: 1, rules: ["split_sc"], requireSamePerson: false },
-    "GIUN":                { name: "PHÒNG GIUN",                    morning: 1, afternoon: 1, rules: ["same_person"], requireSamePerson: true },
-    "VS_PHONG":            { name: "PHÒNG VI SINH",                 morning: 2, afternoon: 2, rules: ["same_person"], requireSamePerson: true },
-    "SHPT":                { name: "PHÒNG SINH HỌC PHÂN TỬ",        morning: 2, afternoon: 2, rules: ["same_person"], requireSamePerson: true },
-    "LANH_DAO":            { name: "LÃNH ĐẠO",                      morning: 1, afternoon: 1, rules: ["same_person"], requireSamePerson: true },
-    "BHYT":                { name: "BHYT",                          morning: 0, afternoon: 0, rules: ["split_sc"], requireSamePerson: false },
-    "QLCL":                { name: "QUẢN LÝ CHẤT LƯỢNG",            morning: 0, afternoon: 0, rules: ["split_sc"], requireSamePerson: false },
-    "KHO_VT_HC":           { name: "KHO VẬT TƯ - HÓA CHẤT",         morning: 1, afternoon: 1, rules: ["same_person"], requireSamePerson: true },
-    "HANH_CHINH":          { name: "HÀNH CHÍNH",                    morning: 3, afternoon: 3, rules: ["split_sc"], requireSamePerson: false },
-    "VS":                  { name: "VỆ SINH, 5S",                   morning: 0, afternoon: 0, rules: ["morning_only"], requireSamePerson: false },
-    "DI_HOC":              { name: "ĐI HỌC",                        morning: 0, afternoon: 0, rules: ["split_sc"], requireSamePerson: false },
-    "CONG_TAC":            { name: "CÔNG TÁC",                      morning: 0, afternoon: 0, rules: ["split_sc"], requireSamePerson: false }
-  };
-
-  function normalizeRules(q) {
-    if (q && Array.isArray(q.rules) && q.rules.length) {
-      return Array.from(new Set(q.rules.filter(r => RULE_LABELS[r])));
-    }
-    if (q && q.requireSamePerson) return ['same_person'];
-    return ['split_sc'];
-  }
-
-  function loadQuotas() {
-    const merged = JSON.parse(JSON.stringify(DEFAULT_QUOTAS));
-    try {
-      const raw = localStorage.getItem(QUOTA_STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (parsed && typeof parsed === 'object') {
-          Object.entries(parsed).forEach(([k, v]) => {
-            if (!v || typeof v !== 'object') return;
-            const base = merged[k] || { name: v.name || k, morning: 0, afternoon: 0, rules: ['split_sc'] };
-            const rules = normalizeRules(v);
-            merged[k] = Object.assign({}, base, v, {
-              rules,
-              requireSamePerson: rules.includes('same_person')
-            });
-          });
-        }
-      }
-    } catch (e) {}
-    return merged;
-  }
-
-  window.jobQuotas = loadQuotas();
-  window.RULE_LABELS = RULE_LABELS;
-
-  function hasValidSession() {
-    try {
-      const raw = sessionStorage.getItem('BM_XN_006_04_AUTH_SESSION');
-      if (!raw) return false;
-      const s = JSON.parse(raw);
-      return !!(s && s.user && (!s.expireAt || s.expireAt > Date.now()));
-    } catch (e) {
-      return false;
-    }
-  }
-
-  window.saveQuotasConfig = function() {
-    if (!hasValidSession()) {
-      alert('Bạn phải đăng nhập tài khoản mới được chỉnh Định mức!');
-      return;
-    }
-    const rows = document.querySelectorAll('#quotaTable tbody tr[data-key]');
-    rows.forEach(tr => {
-      const key = tr.dataset.key;
-      const mVal = Math.max(0, parseInt(tr.querySelector('.q-m')?.value || '0', 10) || 0);
-      const aVal = Math.max(0, parseInt(tr.querySelector('.q-a')?.value || '0', 10) || 0);
-      const checkedRules = Array.from(tr.querySelectorAll('.q-rule-chk:checked')).map(cb => cb.value);
-      const rules = checkedRules.length ? checkedRules : ['split_sc'];
-      window.jobQuotas[key] = {
-        name: tr.dataset.name || key,
-        morning: mVal,
-        afternoon: aVal,
-        rules,
-        requireSamePerson: rules.includes('same_person')
-      };
-    });
-    localStorage.setItem(QUOTA_STORAGE_KEY, JSON.stringify(window.jobQuotas));
-    if (window.appState) window.appState.jobQuotas = window.jobQuotas;
-    if (typeof window.saveState === 'function') window.saveState();
-    renderQuotasTab();
-    window.syncQuotasToScheduleState();
-    if (localStorage.getItem('BM_XN_006_04_AUTO_SCHED') === '1') {
-      if (typeof window.autoScheduleWeek === 'function') window.autoScheduleWeek();
-      else if (typeof window.runAutoScheduleIfEnabled === 'function') window.runAutoScheduleIfEnabled();
-    }
-    if (typeof window.renderSchedule === 'function') window.renderSchedule();
-    window.syncQuotasToScheduleState();
-    applyAfternoonSuffixC();
-    if (typeof toast === 'function') toast('Đã lưu Định mức & Quy tắc làm việc');
-    else alert('Đã lưu Định mức & Quy tắc làm việc!');
-  };
-
-  window.resetQuotasDefault = function() {
-    if (!hasValidSession()) {
-      alert('Bạn phải đăng nhập tài khoản mới được khôi phục Định mức!');
-      return;
-    }
-    window.jobQuotas = JSON.parse(JSON.stringify(DEFAULT_QUOTAS));
-    localStorage.setItem(QUOTA_STORAGE_KEY, JSON.stringify(window.jobQuotas));
-    renderQuotasTab();
-    applyAfternoonSuffixC();
-  };
-
-  function renderRulesNote(rules) {
-    const badges = rules.map(r => {
-      const bg = r === 'morning_only' ? '#e0f2fe' : (r === 'afternoon_only' ? '#fef3c7' : (r === 'same_person' ? '#dcfce7' : '#f1f5f9'));
-      const fg = r === 'morning_only' ? '#0369a1' : (r === 'afternoon_only' ? '#92400e' : (r === 'same_person' ? '#166534' : '#334155'));
-      return `<span style="display:inline-block;padding:1px 6px;margin:1px;border-radius:999px;background:${bg};color:${fg};font-size:11px;font-weight:700;">${RULE_LABELS[r] || r}</span>`;
-    }).join('');
-    const extra = rules.includes('afternoon_only') ? ' <span style="font-size:11px;color:#64748b;">(Gắn <b>(C)</b> khi chuyển ca)</span>' : '';
-    return badges + extra;
-  }
-
-  function collectSchedulePositionsExact() {
-    const items = [];
-    const seen = new Set();
-    const tbl = document.getElementById('scheduleTable');
-    if (tbl) {
-      tbl.querySelectorAll('tbody tr').forEach(tr => {
-        if (tr.classList.contains('nghi-row')) return;
-        const posTd = tr.querySelector('td.pos-name');
-        if (!posTd) return;
-        const rawLabel = (posTd.textContent || '').replace(/\s+/g, ' ').trim();
-        if (!rawLabel) return;
-        const up = rawLabel.toUpperCase();
-        if (up.startsWith('NGHỈ') || up.includes('NGHỈ PHÉP') || up.includes('ĐI HỌC') || up.includes('CÔNG TÁC')) return;
-        const key = up.replace(/[^A-Z0-9À-Ỹ]+/gi, '_').replace(/^_+|_+$/g, '');
-        if (seen.has(up)) return;
-        seen.add(up);
-        const existing = window.jobQuotas && (window.jobQuotas[key] || Object.values(window.jobQuotas).find(q => (q.name || '').toUpperCase() === up));
-        items.push({
-          key,
-          name: rawLabel,
-          morning: existing ? (existing.morning ?? 0) : 0,
-          afternoon: existing ? (existing.afternoon ?? 0) : 0,
-          rules: existing ? normalizeRules(existing) : ['split_sc']
-        });
-      });
-    }
-    if (items.length > 0) return items;
-    return Object.entries(window.jobQuotas || {})
-      .filter(([k, q]) => {
-        const up = String((q && q.name) || k).toUpperCase();
-        return !up.startsWith('NGHỈ') && !up.includes('NGHỈ PHÉP') && !up.includes('ĐI HỌC') && !up.includes('CÔNG TÁC');
-      })
-      .map(([key, q]) => ({
-        key,
-        name: q.name || key,
-        morning: q.morning ?? 0,
-        afternoon: q.afternoon ?? 0,
-        rules: normalizeRules(q)
-      }));
-  }
-
-  function renderQuotasTab() {
-    const tbody = document.querySelector('#quotaTable tbody');
-    if (!tbody) return;
-    const loggedIn = hasValidSession();
-    const dis = loggedIn ? '' : 'disabled';
-    const ruleOrder = ['same_person', 'split_sc', 'morning_only', 'afternoon_only'];
-    const items = collectSchedulePositionsExact();
-
-    tbody.innerHTML = items.map(q => {
-      const rules = normalizeRules(q);
-      const checksHtml = ruleOrder.map(rk => {
-        const chk = rules.includes(rk) ? 'checked' : '';
-        return (
-          '<label style="display:inline-flex;align-items:center;gap:4px;margin:2px 8px 2px 0;font-size:12px;cursor:' +
-          (loggedIn ? 'pointer' : 'not-allowed') +
-          ';"><input type="checkbox" class="q-rule-chk" value="' + rk + '" ' + chk + ' ' + dis + '>' +
-          RULE_LABELS[rk] + '</label>'
-        );
-      }).join('');
-
-      return (
-        '<tr data-key="' + q.key + '" data-name="' + q.name + '">' +
-        '<td><b>' + q.name + '</b></td>' +
-        '<td><input type="number" min="0" max="20" class="q-m" value="' + (q.morning ?? 0) + '" style="width:66px;" ' + dis + '></td>' +
-        '<td><input type="number" min="0" max="20" class="q-a" value="' + (q.afternoon ?? 0) + '" style="width:66px;" ' + dis + '></td>' +
-        '<td style="min-width:260px;">' + checksHtml + '</td>' +
-        '<td style="font-size:12px;color:#475569;">' + renderRulesNote(rules) + '</td>' +
-        '</tr>'
-      );
-    }).join('');
-  }
-
-  function applyAfternoonSuffixC() {
-    const st = window.appState;
-    const tbl = document.getElementById('scheduleTable');
-    if (!st || !tbl) return;
-
-    const y = +(st.currentYear || 2027);
-    const m = +(st.currentMonth || 1);
-    const w = +(st.currentWeek || 1);
-    const wk = (typeof window.weekKey === 'function') ? window.weekKey(w) : `${y}-${String(m).padStart(2,'0')}-W${w}`;
-    const weekCells = (st.cells && st.cells[wk]) || {};
-
-    const morningNbPhuByDay = {};
-    for (let d = 0; d < 7; d++) {
-      const list = Array.isArray(weekCells[`NB_PHU_${d}`]) ? weekCells[`NB_PHU_${d}`] : [];
-      morningNbPhuByDay[d] = new Set(list.map(x => String(x || '').trim().toLowerCase()));
-    }
-
-    tbl.querySelectorAll('tbody tr').forEach(tr => {
-      if (tr.classList.contains('nghi-row')) return;
-      const posText = (tr.querySelector('td.pos-name')?.textContent || '').trim().toUpperCase();
-      if (!posText || posText.includes('NHẬN BỆNH') || posText === 'TRỰC' || posText === 'RA TRỰC') return;
-
-      const tds = Array.from(tr.querySelectorAll('td'));
-      const dayCells = tds.slice(-7);
-      dayCells.forEach((td, d) => {
-        const morningSet = morningNbPhuByDay[d];
-        if (!morningSet || !morningSet.size) return;
-        td.querySelectorAll('.chip, .emp-chip, span, div, a, button').forEach(el => {
-          if (el.children.length > 0) return;
-          const raw = (el.textContent || '').trim();
-          if (!raw || raw.startsWith('+')) return;
-          const base = raw.replace(/\s*\(C\)\s*$/i, '').trim();
-          if (morningSet.has(base.toLowerCase()) && !/\(C\)$/i.test(raw)) {
-            el.innerHTML = `${base} <span class="c-badge">(C)</span>`;
-          }
-        });
-      });
-    });
-  }
-
-  function ensureQuotaTabAndView() {
-    const tabsWrap = document.querySelector('.tabs');
-    if (tabsWrap && !document.getElementById('tab-quotas')) {
-      const btn = document.createElement('button');
-      btn.id = 'tab-quotas';
-      btn.className = 'tab';
-      btn.textContent = 'Định mức';
-      btn.onclick = function() {
-        if (typeof window.switchTab === 'function') window.switchTab('quotas');
-        document.querySelectorAll('.tabs .tab').forEach(t => t.classList.remove('active'));
-        btn.classList.add('active');
-        document.querySelectorAll('[id^="view-"]').forEach(v => v.classList.add('hidden'));
-        const v = document.getElementById('view-quotas');
-        if (v) v.classList.remove('hidden');
-        renderQuotasTab();
-      };
-      const statsTab = Array.from(tabsWrap.querySelectorAll('button')).find(b => (b.textContent || '').includes('Thống kê công'));
-      if (statsTab && statsTab.nextSibling) tabsWrap.insertBefore(btn, statsTab.nextSibling);
-      else tabsWrap.appendChild(btn);
-    }
-
-    const host = document.getElementById('view-schedule')?.parentNode || document.body;
-    if (host && !document.getElementById('view-quotas')) {
-      const view = document.createElement('div');
-      view.id = 'view-quotas';
-      view.className = 'hidden';
-      view.innerHTML = `
-        <div class="quota-card">
-          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
-            <div>
-              <h3 style="margin:0;color:#0f766e;">ĐỊNH MỨC CÔNG VIỆC (SÁNG / CHIỀU &amp; ĐA QUY TẮC LÀM VIỆC)</h3>
-              <div style="font-size:12.5px;color:#475569;margin-top:2px;">
-                Mỗi vị trí có thể tick <b>nhiều quy tắc</b> cùng lúc (VD: <i>Chỉ làm sáng</i>, <i>Chỉ làm chiều</i>, <i>Bắt buộc 1 người làm Sáng &amp; Chiều</i>, <i>Tách Sáng/Chiều</i>).
-              </div>
-            </div>
-            <div style="display:flex;gap:8px;">
-              <button type="button" class="sm primary" onclick="saveQuotasConfig()">Lưu định mức</button>
-              <button type="button" class="sm" onclick="resetQuotasDefault()">Khôi phục mặc định</button>
-            </div>
-          </div>
-          <div style="overflow-x:auto;">
-            <table id="quotaTable">
-              <thead>
-                <tr>
-                  <th>VỊ TRÍ / CÔNG VIỆC</th>
-                  <th>SÁNG (NGƯỜI)</th>
-                  <th>CHIỀU (NGƯỜI)</th>
-                  <th>QUY TẮC LÀM VIỆC (CHỌN NHIỀU)</th>
-                  <th>GHI CHÚ (C)</th>
-                </tr>
-              </thead>
-              <tbody></tbody>
-            </table>
-          </div>
-        </div>
-      `;
-      host.appendChild(view);
-      renderQuotasTab();
-    }
-  }
-
-  const origBuild = window.buildUnifiedBackupJson;
-  if (typeof origBuild === 'function') {
-    window.buildUnifiedBackupJson = async function() {
-      const payload = await origBuild.apply(this, arguments);
-      payload.jobQuotas = window.jobQuotas;
-      return payload;
-    };
-  }
-
-  document.addEventListener('DOMContentLoaded', () => {
-    ensureQuotaTabAndView();
-    applyAfternoonSuffixC();
-  });
-  setTimeout(() => { ensureQuotaTabAndView(); applyAfternoonSuffixC(); }, 300);
-  setInterval(applyAfternoonSuffixC, 1500);
-
-  window.getPositionRules = function(posKeyOrName) {
-    const qAll = window.jobQuotas || {};
-    const up = String(posKeyOrName || '').trim().toUpperCase();
-    const found = qAll[up] || Object.values(qAll).find(q => String((q && q.name) || '').toUpperCase() === up);
-    return found ? normalizeRules(found) : ['split_sc'];
-  };
-
-  function normalizeLabelKey(s) {
-    return String(s || '').replace(/\s+/g, ' ').trim().toUpperCase();
-  }
-
-  function findQuotaForLabel(label) {
-    const up = normalizeLabelKey(label);
-    const qAll = window.jobQuotas || {};
-    if (qAll[up]) return qAll[up];
-    for (const [k, v] of Object.entries(qAll)) {
-      if (!v) continue;
-      if (normalizeLabelKey(v.name) === up) return v;
-      const keyNorm = normalizeLabelKey(k.replace(/_/g, ' '));
-      if (keyNorm === up) return v;
-    }
-    return null;
-  }
-
-  window.syncQuotasToScheduleState = function() {
-    const st = window.appState;
-    const qAll = window.jobQuotas || {};
-    if (!st) return;
-
-    // 1. Sync sangReq / chieuReq arrays if present
-    if (Array.isArray(st.positions) && Array.isArray(st.sangReq) && Array.isArray(st.chieuReq)) {
-      st.positions.forEach((pos, idx) => {
-        const up = normalizeLabelKey(pos);
-        const matched = findQuotaForLabel(up === 'NHẬN BỆNH' ? 'NHẬN BỆNH CHÍNH' : up);
-        if (matched) {
-          st.sangReq[idx] = Number(matched.morning ?? 0) || 0;
-          st.chieuReq[idx] = Number(matched.afternoon ?? 0) || 0;
-        }
-      });
-    }
-
-    // 2. Update every visible row's ĐỊNH MỨC cell in #scheduleTable immediately
-    const tbl = document.getElementById('scheduleTable');
-    if (tbl) {
-      tbl.querySelectorAll('tbody tr').forEach(tr => {
-        if (tr.classList.contains('nghi-row')) return;
-        const posTd = tr.querySelector('td.pos-name');
-        const monoTd = tr.querySelector('td.mono');
-        if (!posTd || !monoTd) return;
-        const label = normalizeLabelKey(posTd.textContent);
-        if (!label || label === 'TRỰC' || label === 'RA TRỰC') return;
-        const matched = findQuotaForLabel(label);
-        if (matched) {
-          const s = Number(matched.morning ?? 0) || 0;
-          const c = Number(matched.afternoon ?? 0) || 0;
-          monoTd.textContent = `S:${s} / C:${c}`;
-          tr.dataset.quotaMorning = String(s);
-          tr.dataset.quotaAfternoon = String(c);
-          tr.dataset.quotaRules = JSON.stringify(normalizeRules(matched));
-        }
-      });
-    }
-  };
-
-  // Validate manual assignment against position rules (morning_only / afternoon_only / same_person)
-  window.validateQuotaRulesForPos = function(posLabel, candidates) {
-    const matched = findQuotaForLabel(posLabel);
-    if (!matched) return [];
-    const rules = normalizeRules(matched);
-    const warnings = [];
-    const s = Number(matched.morning ?? 0) || 0;
-    const c = Number(matched.afternoon ?? 0) || 0;
-    const maxCap = Math.max(s, c, (s + c) > 0 && rules.includes('split_sc') ? (s + c) : Math.max(s, c));
-
-    if (rules.includes('morning_only') && !rules.includes('afternoon_only') && c === 0 && (candidates || []).length > s && s > 0) {
-      warnings.push(`Vị trí [${matched.name}] chỉ làm sáng (định mức S:${s}).`);
-    }
-    if (rules.includes('afternoon_only') && !rules.includes('morning_only') && s === 0 && (candidates || []).length > c && c > 0) {
-      warnings.push(`Vị trí [${matched.name}] chỉ làm chiều (định mức C:${c}).`);
-    }
-    if (maxCap > 0 && (candidates || []).length > maxCap && !String(posLabel).toUpperCase().includes('CHÍNH')) {
-      warnings.push(`Vị trí [${matched.name}] vượt định mức (${(candidates || []).length}/${maxCap}).`);
-    }
-    return warnings;
-  };
-
-})();
-</script>
-
-<script id="v219FixScript">
-(function initV219Fix() {
-  function fixScheduleDom() {
-    const tbl = document.getElementById('scheduleTable');
-    if (!tbl) return;
-
-    // 1. Remove any stray/duplicate "+ Chọn/Sửa" buttons inside a single td
-    tbl.querySelectorAll('td').forEach(td => {
-      const btns = Array.from(td.querySelectorAll('button')).filter(b => (b.textContent || '').includes('Chọn/Sửa'));
-      if (btns.length > 1) {
-        btns.slice(0, -1).forEach(b => b.remove());
-      }
-    });
-
-    // 2. Clean any stray blurred/garbled text nodes in PHỤ quota cell
-    tbl.querySelectorAll('td').forEach(td => {
-      const txt = (td.textContent || '').replace(/\s+/g, ' ').trim();
-      if (txt.includes('S:2 C:0') && td.childNodes.length > 1) {
-        Array.from(td.childNodes).forEach(node => {
-          if (node.nodeType === 3 && node.textContent.trim()) node.remove();
-          if (node.nodeType === 1 && node.tagName !== 'BR' && !/S:\d+\s*C:\d+/.test(node.textContent || '')) {
-            if ((node.textContent || '').trim().length <= 12 && !node.querySelector('button')) {
-              node.remove();
-            }
-          }
-        });
-      }
-    });
-
-    // 3. Keep week selector pills capped at 4 weeks (Tuần 1 .. Tuần 4)
-    const pillsWrap = document.getElementById('weekPills') || document.querySelector('.week-pills');
-    if (pillsWrap) {
-      const pills = Array.from(pillsWrap.querySelectorAll('button, .week-pill'));
-      pills.forEach((p, i) => {
-        if (i >= 4) p.style.display = 'none';
-      });
-    }
-  }
-
-  document.addEventListener('DOMContentLoaded', () => setTimeout(fixScheduleDom, 250));
-  setTimeout(fixScheduleDom, 700);
-  setInterval(fixScheduleDom, 1500);
-})();
-</script>
 
 
 
 
-<script id="v221SinhHoaNewRowsScript">
-(function initV221SinhHoaNewRows() {
-  const NEW_SH_ROWS = [
-    { key: "SH_NHAN_MAU_NOI_TRU", label: "NHẬN MẪU NỘI TRÚ" },
-    { key: "SH_IN_KQ_NOI_TRU",    label: "IN KẾT QUẢ NỘI TRÚ" }
-  ];
 
-  function hasValidSession() {
-    try {
-      const raw = sessionStorage.getItem('BM_XN_006_04_AUTH_SESSION');
-      if (!raw) return false;
-      const s = JSON.parse(raw);
-      return !!(s && s.user && (!s.expireAt || s.expireAt > Date.now()));
-    } catch (e) {
-      return false;
-    }
-  }
-
-  window.editV221ShCell = function(posKey, wk, dayIdx, label) {
-    if (!hasValidSession()) {
-      alert('Bạn phải đăng nhập tài khoản xếp lịch mới được chỉnh ' + label + '!');
-      return;
-    }
-    if (!window.appState) return;
-    if (!window.appState.cells) window.appState.cells = {};
-    if (!window.appState.cells[wk]) window.appState.cells[wk] = {};
-    const ck = `${posKey}_${dayIdx}`;
-    const cur = Array.isArray(window.appState.cells[wk][ck]) ? window.appState.cells[wk][ck] : [];
-    const nextStr = prompt(`${label} — Ngày thứ ${dayIdx + 2}\nNhập tên nhân viên (cách nhau bằng dấu phẩy):`, cur.join(', '));
-    if (nextStr === null) return;
-    window.appState.cells[wk][ck] = nextStr.split(',').map(s => s.trim()).filter(Boolean);
-    if (typeof window.saveState === 'function') window.saveState();
-    injectNewShRows();
-  };
-
-  function injectNewShRows() {
-    const tbl = document.getElementById('scheduleTable');
-    if (!tbl) return;
-    const tbody = tbl.querySelector('tbody');
-    if (!tbody) return;
-
-    // Remove previous copies to keep idempotent
-    tbody.querySelectorAll('tr.v221-sh-extra').forEach(tr => tr.remove());
-
-    // Find the PHÒNG SINH HÓA dept-side cell (rowspan)
-    const shDeptTd = Array.from(tbody.querySelectorAll('td.dept-side')).find(td =>
-      (td.textContent || '').toUpperCase().includes('SINH HÓA')
-    );
-    if (!shDeptTd) return;
-
-    const startTr = shDeptTd.parentElement;
-    const origSpan = parseInt(shDeptTd.dataset.v221OrigSpan || shDeptTd.getAttribute('rowspan') || '1', 10);
-    if (!shDeptTd.dataset.v221OrigSpan) shDeptTd.dataset.v221OrigSpan = String(origSpan);
-
-    // Locate the last row currently belonging to PHÒNG SINH HÓA
-    let insertAfterTr = startTr;
-    let cur = startTr;
-    for (let i = 1; i < origSpan; i++) {
-      if (cur && cur.nextElementSibling) {
-        cur = cur.nextElementSibling;
-        insertAfterTr = cur;
-      }
-    }
-
-    const st = window.appState || {};
-    const y = +(st.currentYear || 2027);
-    const m = +(st.currentMonth || 1);
-    const w = +(st.currentWeek || 1);
-    const wk = (typeof window.weekKey === 'function') ? window.weekKey(w) : `${y}-${String(m).padStart(2,'0')}-W${w}`;
-    const qAll = window.jobQuotas || {};
-    const loggedIn = hasValidSession();
-
-    // Expand rowspan to include the 2 new rows
-    shDeptTd.rowSpan = origSpan + NEW_SH_ROWS.length;
-
-    let anchor = insertAfterTr;
-    NEW_SH_ROWS.forEach(item => {
-      const tr = document.createElement('tr');
-      tr.className = 'v221-sh-extra';
-      const q = qAll[item.key] || { morning: 1, afternoon: 1 };
-      let html = `<td class="pos-name" style="font-weight:700;text-transform:uppercase;">${item.label}</td>`;
-      html += `<td class="mono" style="text-align:center;">S:${q.morning ?? 1} / C:${q.afternoon ?? 1}</td>`;
-      for (let d = 0; d < 7; d++) {
-        const ck = `${item.key}_${d}`;
-        const list = (st.cells && st.cells[wk] && Array.isArray(st.cells[wk][ck])) ? st.cells[wk][ck] : [];
-        const chips = list.map(emp => `<span class="emp-chip" style="display:inline-block;padding:2px 6px;margin:1px;border-radius:5px;border:1px solid #cbd5e1;background:#f8fafc;font-size:12px;">${emp}</span>`).join('');
-        const editBtn = loggedIn
-          ? `<button type="button" class="sm" style="display:block;width:100%;margin-top:2px;font-size:11px;border:1px dashed #94a3b8;background:#fff;color:#475569;border-radius:4px;cursor:pointer;" onclick="editV221ShCell('${item.key}','${wk}',${d},'${item.label}')">+ Chọn/Sửa</button>`
-          : '';
-        html += `<td style="vertical-align:top;padding:4px 5px;border:1px solid #334155;">${chips}${editBtn}</td>`;
-      }
-      tr.innerHTML = html;
-      anchor.parentNode.insertBefore(tr, anchor.nextSibling);
-      anchor = tr;
-    });
-  }
-
-  document.addEventListener('DOMContentLoaded', () => setTimeout(injectNewShRows, 300));
-  setTimeout(injectNewShRows, 800);
-  setInterval(injectNewShRows, 2000);
-})();
-</script>
 
 
 
@@ -4196,24 +3668,6 @@ initHeader();
 
 
 
-<script id="v234RenderQuotaSyncScript">
-(function initV234RenderSync() {
-  const origRender = window.renderSchedule;
-  if (typeof origRender === 'function' && !origRender.__v234Hooked) {
-    window.renderSchedule = function() {
-      const res = origRender.apply(this, arguments);
-      if (typeof window.syncQuotasToScheduleState === 'function') {
-        setTimeout(() => window.syncQuotasToScheduleState(), 30);
-      }
-      return res;
-    };
-    window.renderSchedule.__v234Hooked = true;
-  }
-  document.addEventListener('DOMContentLoaded', () => setTimeout(() => {
-    if (typeof window.syncQuotasToScheduleState === 'function') window.syncQuotasToScheduleState();
-  }, 250));
-})();
-</script>
 
 </body>
 </html>

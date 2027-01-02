@@ -72,6 +72,8 @@ td.cell-click:hover { background: #f5f3ff; }
 .hidden { display: none !important; }
 .modal { background: #fff; border-radius: 12px; width: min(440px, 94vw); padding: 16px; }
 .toast { position: fixed; bottom: 18px; right: 18px; background: #0f172a; color: #fff; padding: 9px 15px; border-radius: 8px; font-size: 13px; z-index: 200; }
+.neg-alert{background:#dc2626;color:#fff;font-weight:800;font-size:15px;border-radius:10px;padding:10px 14px;margin-bottom:12px}
+table.schedule td.neg{background:#fee2e2;color:#b91c1c}
 </style>
 </head>
 <body>
@@ -93,6 +95,7 @@ td.cell-click:hover { background: #f5f3ff; }
 </div>
 
 <div class="container">
+  <div id="negAlert" class="neg-alert hidden"></div>
   <div class="card">
     <div class="balance-banner">
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
@@ -217,13 +220,12 @@ function weekKey() {
   return `${y}-${m}-W${currentWeek}`;
 }
 
+// Cùng cách tính tuần với Lịch làm việc: Tuần 1 tháng 1/2027 = 04/01 – 10/01
 function getWeekDates(year, month, week) {
-  const firstOfMonth = new Date(year, month - 1, 1);
-  const firstDow = firstOfMonth.getDay();
-  const offsetToMon = (firstDow === 0) ? -6 : (1 - firstDow);
-  const w1Mon = new Date(year, month - 1, 1 + offsetToMon);
-  const start = new Date(w1Mon);
-  start.setDate(w1Mon.getDate() + (week - 1) * 7);
+  const anchor = new Date(2027, 0, 4);
+  const base = (year === 2027 && month === 1) ? 1
+    : Math.floor((new Date(year, month - 1, 1) - anchor) / (7 * 86400000)) + 1;
+  const start = new Date(2027, 0, 4 + (Math.max(1, base + week - 1) - 1) * 7);
   return Array.from({ length: 7 }, (_, i) => {
     const d = new Date(start); d.setDate(start.getDate() + i); return d;
   });
@@ -263,6 +265,7 @@ function renderWeekPills() {
 }
 
 function renderAll() {
+  renderNegativeAlert();
   renderWeekPills();
   const y = +(document.getElementById('inpYear').value || 2027);
   const m = +(document.getElementById('selMonth').value || 1);
@@ -314,7 +317,7 @@ function renderAll() {
   let sHtml = '<thead><tr><th>STT</th><th style="text-align:left">Nhân viên</th><th>Ngày phép còn lại</th><th>Ngày bù còn lại</th></tr></thead><tbody>';
   employees.forEach((emp, i) => {
     const b = balances[emp] || { phep: 12, bu: 0 };
-    sHtml += `<tr><td>${i + 1}</td><td style="text-align:left;font-weight:600;">${emp}</td><td><b>${b.phep ?? 12}</b></td><td><b>${b.bu ?? 0}</b></td></tr>`;
+    sHtml += `<tr><td>${i + 1}</td><td style="text-align:left;font-weight:600;">${emp}</td><td><b>${b.phep ?? 12}</b></td><td class="${(b.bu ?? 0) < 0 ? 'neg' : ''}"><b>${b.bu ?? 0}</b></td></tr>`;
   });
   document.getElementById('balanceSummaryTable').innerHTML = sHtml + '</tbody>';
 }
@@ -330,14 +333,42 @@ function closePickModal() {
   pickCtx = null;
 }
 
+// Số ngày trừ cho mỗi loại nghỉ
+const LEAVE_COST = {
+  "Nghỉ phép sáng chiều": { phep: 1, bu: 0 },
+  "Nghỉ phép chiều": { phep: 0.5, bu: 0 },
+  "Nghỉ sáng phép chiều bù": { phep: 0.5, bu: 0.5 },
+  "Nghỉ chiều bù": { phep: 0, bu: 0.5 }
+};
+function balanceOf(emp) {
+  const b = balances[emp] || {};
+  return { phep: Number(b.phep ?? 12), bu: Number(b.bu ?? 0) };
+}
+function renderNegativeAlert() {
+  const box = document.getElementById('negAlert');
+  const neg = employees.filter(e => balanceOf(e).bu < 0);
+  box.classList.toggle('hidden', !isStaff || !neg.length);
+  box.textContent = '⚠ BÁO ĐỘNG — Ngày bù bị âm: ' + neg.map(e => `${e} (${balanceOf(e).bu})`).join(', ');
+}
+
 async function savePickLeave() {
   if (!pickCtx) return;
   const employee = document.getElementById('pickEmp').value;
   const leaveType = document.getElementById('pickType').value;
+  const cost = LEAVE_COST[leaveType], bal = balanceOf(employee);
+  const waiting = requests.filter(x => x.employee === employee && x.status === 'pending')
+    .reduce((sum, x) => sum + (LEAVE_COST[x.leaveType]?.phep || 0), 0);
+  if (cost.phep && cost.phep + waiting > bal.phep) {
+    alert(`Không đủ ngày phép: còn ${bal.phep}, đang chờ duyệt ${waiting}, đơn này cần ${cost.phep}.`);
+    return;
+  }
+  const [y, m, w] = pickCtx.wk.match(/\d+/g).map(Number);
+  const day = getWeekDates(y, m, w)[pickCtx.d];
+  const leaveDate = `${day.getFullYear()}-${String(day.getMonth()+1).padStart(2,'0')}-${String(day.getDate()).padStart(2,'0')}`;
   const r = await fetch('/api/leaves', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ action: 'grid_add', weekKey: pickCtx.wk, cellKey: pickCtx.key, employee, leaveType })
+    body: JSON.stringify({ action: 'grid_add', weekKey: pickCtx.wk, cellKey: pickCtx.key, employee, leaveType, leaveDate })
   });
   const j = await r.json();
   if (j.ok && j.data) {
@@ -383,6 +414,20 @@ async function deleteGridEmp(wk, key, employee) {
 }
 
 async function decideReq(id, status) {
+  if (status === 'approved') {
+    await loadData(); // lấy số ngày mới nhất trước khi trừ
+    const req = requests.find(x => String(x.id) === String(id));
+    const cost = req && req.status !== 'approved' && LEAVE_COST[req.leaveType];
+    if (cost) {
+      const bal = balanceOf(req.employee);
+      if (cost.phep > bal.phep) {
+        alert(`Không duyệt được: ${req.employee} còn ${bal.phep} ngày phép, đơn cần ${cost.phep}. Phép không được âm.`);
+        return;
+      }
+      if (cost.bu && bal.bu - cost.bu < 0 &&
+          !confirm(`⚠ BÁO ĐỘNG: ${req.employee} sẽ bị ÂM ngày bù (${bal.bu} → ${bal.bu - cost.bu}). Vẫn duyệt?`)) return;
+    }
+  }
   const r = await fetch('/api/leaves', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
