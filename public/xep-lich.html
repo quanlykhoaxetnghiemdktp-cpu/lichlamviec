@@ -1254,7 +1254,7 @@ function getDeptClass(idx) {
 const EXTRA_ROWS = { NB_PHU: { label: 'NHẬN BỆNH PHỤ', skill: 0, s: 2, c: 0 },
   SH_NHAN_MAU_NOI_TRU: { label: 'NHẬN MẪU NỘI TRÚ', skill: 4, s: 1, c: 1 },
   SH_IN_KQ_NOI_TRU: { label: 'IN KẾT QUẢ NỘI TRÚ', skill: 4, s: 1, c: 1 } };
-const RULE_LABELS = { same_person: '1 người làm cả Sáng & Chiều', split_sc: 'Tách người Sáng / Chiều', partial: 'Có người cả ngày, người dư chỉ 1 buổi', morning_only: 'Chỉ làm sáng', afternoon_only: 'Chỉ làm chiều' };
+const RULE_LABELS = { same_person: '1 người làm cả Sáng & Chiều', split_sc: 'Tách người Sáng / Chiều', partial: '1 người nguyên ngày và 1 người buổi sáng', morning_only: 'Chỉ làm sáng', afternoon_only: 'Chỉ làm chiều' };
 
 function quotaRowIds() {
   const ids = [];
@@ -1445,7 +1445,7 @@ function morningFree(wk, d) {
   const names = [...(appState.cells[wk][`NB_PHU_${d}`] || [])];
   quotaRowIds().forEach(id => {
     const q = getQuota(id);
-    if (d < 5 && (q.rule === 'partial' || q.rule === 'same_person') && q.c > 0 && q.s > q.c) names.push(...(appState.cells[wk][`${id}_${d}`] || []).slice(q.c));
+    if (d < 5 && q.rule === 'partial' && q.c > 0 && q.s > q.c) names.push(...(appState.cells[wk][`${id}_${d}`] || []).slice(q.c));
   });
   return names.map(x => x.replace(' (kèm)', ''));
 }
@@ -1509,7 +1509,7 @@ function renderSchedule() {
       const warn = diff ? `<div class="quota-warn edit-only">${diff < 0 ? 'Thiếu ' + -diff : 'Thừa ' + diff}</div>` : '';
       const phu = morningFree(wk, d);
       const hasPM = id !== 'NB_PHU' && id !== 0 && q.c > 0 && q.rule !== 'morning_only';
-      const both = d < 5 && q.s > 0 && q.c > 0 && (q.rule === 'split_sc' || q.rule === 'same_person' || q.rule === 'partial');
+      const both = d < 5 && q.s > 0 && q.c > 0 && (q.rule === 'split_sc' || q.rule === 'partial');
       const uneven = both && q.rule !== 'split_sc' && q.s > q.c;
       const tags = list.map((n, i) => (hasPM && !(uneven && i >= q.c) && phu.includes(n.replace(' (kèm)', ''))) ? '(C)'
         : !both ? ''
