@@ -789,6 +789,7 @@ document.addEventListener('DOMContentLoaded', () => {
   <button class="tab" onclick="switchTab('matrix', this)">Ma trận (45 NV)</button>
   <button class="tab" onclick="switchTab('stats', this)">Thống kê công</button>
   <button class="tab edit-only" onclick="switchTab('quotas', this)">Định mức</button>
+  <button class="tab edit-only" onclick="switchTab('positions', this)">Vị trí làm việc</button>
   <button class="tab" onclick="switchTab('balances', this)">Ngày phép & Bù</button>
   <button class="tab edit-only" onclick="switchTab('comp', this)">Ngày được bù</button>
   <button class="tab edit-only" onclick="switchTab('history', this)">Lịch sử</button>
@@ -888,6 +889,21 @@ document.addEventListener('DOMContentLoaded', () => {
 </div>
 
 
+  <div id="view-positions" class="hidden">
+    <div class="card">
+      <div class="toolbar">
+        <div><strong>Vị trí làm việc</strong><div style="font-size:12px;color:var(--muted);">Thêm vị trí, sau đó vào tab Định mức đặt số người, và tab Ma trận tick người làm được.</div></div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+          <input type="text" id="newPosName" placeholder="Tên vị trí mới...">
+          <select id="newPosDept"><option value="0">Phòng Khám</option><option value="1">Phòng Sinh Hóa</option><option value="2">Phòng Huyết Học</option><option value="3">Hành Chánh</option></select>
+          <label><input type="checkbox" id="newPosAll"> Mọi người đều làm được</label>
+          <button class="primary sm" onclick="addPosition()">+ Thêm vị trí</button>
+        </div>
+      </div>
+      <table class="matrix-table" id="positionTable"><thead><tr><th style="text-align:left">Vị trí</th><th>Phòng</th><th>Người làm được</th><th></th></tr></thead><tbody></tbody></table>
+    </div>
+  </div>
+
   <div id="view-quotas" class="hidden">
     <div class="card">
       <div class="toolbar">
@@ -923,8 +939,8 @@ document.addEventListener('DOMContentLoaded', () => {
     <div class="card">
       <div class="toolbar">
         <div>
-          <h3 style="margin:0;">Ngày được bù (Thứ 7 hằng tuần & Ngày lễ trong năm)</h3>
-          <div style="font-size:12px;color:var(--muted);">Cộng +1 ngày bù cho từng nhân viên trong nhóm trực ngày Thứ 7 hoặc Ngày lễ.</div>
+          <h3 style="margin:0;">Ngày được bù (Thứ 6, Thứ 7 &amp; Ngày lễ)</h3>
+          <div style="font-size:12px;color:var(--muted);">Trực Thứ 6: +0,5 • Thứ 7: +1 • Ngày lễ: +1, cho từng người trong tua trực. Có thể sửa số trước khi cộng.</div>
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
           <input type="date" id="holDateInp">
@@ -934,7 +950,20 @@ document.addEventListener('DOMContentLoaded', () => {
         </div>
       </div>
       <div id="holChips" style="margin-bottom:10px;display:flex;gap:6px;flex-wrap:wrap;"></div>
+      <div class="toolbar">
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+          <b>Thêm tay:</b>
+          <input type="date" id="compDate">
+          <select id="compEmp"></select>
+          <input type="number" id="compDays" step="0.5" value="1" style="width:70px">
+          <input type="text" id="compNote" placeholder="Lý do...">
+          <button class="sm" onclick="addManualCredit()">+ Thêm &amp; cộng</button>
+        </div>
+        <button class="primary sm" onclick="creditRows(document.querySelectorAll('.comp-add'))">Cộng tất cả</button>
+      </div>
       <div style="overflow-x:auto;"><table class="matrix-table" id="compCreditsTable"></table></div>
+      <h3 style="margin:14px 0 6px;">Tổng ngày bù đã cộng trong tháng</h3>
+      <div style="overflow-x:auto;"><table class="matrix-table" id="compSumTable"></table></div>
     </div>
   </div>
 
@@ -1196,7 +1225,7 @@ function initHeader() {
     if (m === appState.currentMonth) opt.selected = true;
     sel.appendChild(opt);
   }
-  sel.onchange = () => { appState.currentMonth = +sel.value; saveState(); renderSchedule(); };
+  sel.onchange = () => { appState.currentMonth = +sel.value; saveState(); renderSchedule(); if (!document.getElementById('view-comp').classList.contains('hidden')) renderCompTab(); };
   const yr = document.getElementById('inpYear');
   yr.value = appState.currentYear;
   yr.onchange = () => { appState.currentYear = +yr.value; saveState(); renderSchedule(); };
@@ -1256,9 +1285,62 @@ const EXTRA_ROWS = { NB_PHU: { label: 'NHẬN BỆNH PHỤ', skill: 0, s: 2, c: 
   SH_IN_KQ_NOI_TRU: { label: 'IN KẾT QUẢ NỘI TRÚ', skill: 4, s: 1, c: 1 } };
 const RULE_LABELS = { same_person: '1 người làm cả Sáng & Chiều', split_sc: 'Tách người Sáng / Chiều', partial: '1 người nguyên ngày và 1 người buổi sáng', morning_only: 'Chỉ làm sáng', afternoon_only: 'Chỉ làm chiều' };
 
+const DEPTS = ['Phòng Khám', 'Phòng Sinh Hóa', 'Phòng Huyết Học', 'Hành Chánh'];
+function defaultDept(i) { return i <= 3 ? 0 : i <= 8 ? 1 : i <= 16 ? 2 : 3; }
+function deptIndex(id) {
+  if (EXTRA_ROWS[id]) return EXTRA_ROWS[id].skill === 0 ? 0 : 1;
+  const d = (appState.posDept || {})[id];
+  return d === undefined ? defaultDept(id) : d;
+}
+function isHiddenPos(i) { return !!(appState.hiddenPos || {})[i]; }
+const escHtml = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+
+function renderPositionsTab() {
+  document.querySelector('#positionTable tbody').innerHTML = appState.positions.map((p, i) => {
+    if (isHiddenPos(i)) return '';
+    const added = i >= BASE_DATA.positions.length;
+    const opts = DEPTS.map((n, d) => `<option value="${d}" ${deptIndex(i) === d ? 'selected' : ''}>${n}</option>`).join('');
+    const people = appState.employees.filter(e => (appState.matrix[e] || []).includes(i)).length;
+    return `<tr><td style="text-align:left">${added ? `<input type="text" value="${escHtml(p)}" style="width:100%" onchange="renamePosition(${i}, this.value)">` : `<b>${escHtml(p)}</b>`}</td>
+      <td>${added ? `<select onchange="movePosition(${i}, +this.value)">${opts}</select>` : DEPTS[deptIndex(i)]}</td>
+      <td>${people} người</td>
+      <td>${added ? `<button class="sm danger" onclick="removePosition(${i})">Xóa</button>` : '—'}</td></tr>`;
+  }).join('');
+}
+function addPosition() {
+  if (!requireAuth()) return;
+  const inp = document.getElementById('newPosName');
+  const name = inp.value.trim();
+  if (!name) return alert('Nhập tên vị trí!');
+  if (appState.positions.some((p, i) => !isHiddenPos(i) && p.toLowerCase() === name.toLowerCase())) return alert('Vị trí này đã có!');
+  const i = appState.positions.push(name) - 1;
+  appState.sangReq[i] = 0; appState.chieuReq[i] = 0;
+  appState.posDept = appState.posDept || {};
+  appState.posDept[i] = +document.getElementById('newPosDept').value;
+  if (document.getElementById('newPosAll').checked) {
+    appState.employees.forEach(e => (appState.matrix[e] = appState.matrix[e] || []).push(i));
+  }
+  inp.value = '';
+  saveState(); renderPositionsTab();
+  toast('Đã thêm vị trí. Vào tab Định mức để đặt số người.');
+}
+function renamePosition(i, name) {
+  if (!requireAuth() || !name.trim()) return renderPositionsTab();
+  appState.positions[i] = name.trim(); saveState(); renderPositionsTab();
+}
+function movePosition(i, dept) {
+  if (!requireAuth()) return renderPositionsTab();
+  appState.posDept = Object.assign({}, appState.posDept, { [i]: dept }); saveState(); renderPositionsTab();
+}
+function removePosition(i) {
+  if (!requireAuth() || !confirm('Xóa vị trí "' + appState.positions[i] + '" khỏi lịch?')) return;
+  appState.hiddenPos = Object.assign({}, appState.hiddenPos, { [i]: true }); saveState(); renderPositionsTab();
+}
+
 function quotaRowIds() {
   const ids = [];
   appState.positions.forEach((_, i) => {
+    if (isHiddenPos(i)) return;
     ids.push(i);
     if (i === 0) ids.push('NB_PHU');
     if (i === 8) ids.push('SH_NHAN_MAU_NOI_TRU', 'SH_IN_KQ_NOI_TRU');
@@ -1388,7 +1470,7 @@ function checkNegativeAlarm() {
 
 // ===== CHỌN TUA & RA TRỰC TỰ ĐỘNG =====
 // Danh sách trực của một ngày bất kỳ (kể cả thuộc tuần/tháng khác)
-function trucOnDate(date) {
+function trucOnDate(date, storedOnly) {
   const ds = isoDate(date);
   let scheduled = false;
   for (const off of [0, -1, 1]) {
@@ -1403,7 +1485,22 @@ function trucOnDate(date) {
     }
   }
   // Tuần đó chưa xếp: lấy theo vòng tua
-  return (!scheduled && appState.autoTuaRotation) ? tuaMembers(getTuaForDate(date)) : [];
+  if (storedOnly || scheduled || !appState.autoTuaRotation) return [];
+  // Tuần trước chưa xếp: lấy tua đứng ngay trước tua đang trực ngày hôm sau
+  const next = new Date(date); next.setDate(next.getDate() + 1);
+  const nextTruc = trucOnDate(next, true);
+  const i = tuaIndexOf(nextTruc), n = appState.tuaList.length;
+  return tuaMembers(i >= 0 ? appState.tuaList[(i - 1 + n) % n] : getTuaForDate(date));
+}
+// Danh sách trực này thuộc tua nào (trùng quá nửa số người)
+function tuaIndexOf(list) {
+  const names = (list || []).map(x => x.replace(' (kèm)', ''));
+  let best = -1, score = 0;
+  appState.tuaList.forEach((t, i) => {
+    const hit = (t.members || []).filter(m => names.includes(m)).length;
+    if (hit > score && hit * 2 > (t.members || []).length) { best = i; score = hit; }
+  });
+  return best;
 }
 function tuaMembers(t) {
   return [...(t.members || []), ...(appState.companionEnabled ? (t.companions || []).map(c => c + ' (kèm)') : [])];
@@ -1520,10 +1617,7 @@ function renderSchedule() {
     return h + '</tr>';
   };
   const ids = quotaRowIds();
-  const deptOf = id => {
-    const i = typeof id === 'number' ? id : EXTRA_ROWS[id].skill === 0 ? 0 : 4;
-    return deptRanges.find(r => i >= r.start && i <= r.end) || deptRanges[3];
-  };
+  const deptOf = id => deptRanges[deptIndex(id)];
   deptRanges.forEach(dr => {
     ids.filter(id => deptOf(id) === dr).forEach((id, n, arr) => {
       html += '<tr>' + (n === 0 ? `<td class="dept-side ${dr.cls}" rowspan="${arr.length}">${dr.label}</td>` : '') + row(id);
@@ -1823,12 +1917,13 @@ function addEmployee() {
 }
 function renderMatrix() {
   const q = (document.getElementById('searchEmp')?.value || '').toLowerCase().trim();
-  let html = '<thead><tr><th>STT</th><th>Họ và tên (Click để sửa)</th>' + appState.positions.map(p => `<th class="rotate">${p}</th>`).join('') + '</tr></thead><tbody>';
+  let html = '<thead><tr><th>STT</th><th>Họ và tên (Click để sửa)</th>' + appState.positions.map((p, i) => isHiddenPos(i) ? '' : `<th class="rotate">${escHtml(p)}</th>`).join('') + '</tr></thead><tbody>';
   appState.employees.forEach((emp, i) => {
     if (q && !emp.toLowerCase().includes(q)) return;
     html += `<tr><td>${i+1}</td><td class="emp-edit" contenteditable="true" onblur="renameEmployee('${emp.replace(/'/g,"\\'")}', this.innerText)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}">${emp}</td>`;
     const skills = appState.matrix[emp] || [];
     appState.positions.forEach((_, pIdx) => {
+      if (isHiddenPos(pIdx)) return;
       const has = skills.includes(pIdx);
       html += `<td class="${has?'matrix-x':'matrix-empty'}" onclick="toggleSkill('${emp.replace(/'/g,"\\'")}', ${pIdx})">${has?'X':'·'}</td>`;
     });
@@ -2575,35 +2670,110 @@ loadLeaveBalancesFromCloud = async function() {
   }
 };
 
+let staffPassCache = '';
+// Một ngày bù đã cộng được ghi ở: số dư trên máy chủ, lịch (appState) hoặc cách cộng cũ
+function creditOf(emp, key) {
+  const a = ((leaveBalances[emp] || {}).credits || {})[key];
+  const b = ((appState.compLedger || {})[emp] || {})[key];
+  if (a !== undefined) return a;
+  if (b !== undefined) return b;
+  const date = key.slice(0, 10);
+  return (key === date && (cloudCompCredits[date] || {})[emp]) ? { days: 1, note: 'Đã cộng trước đây' } : undefined;
+}
+function dutyRows(y, m) {
+  const holidays = new Map(cloudHolidays.map(h => [h.date, h.name]));
+  const rows = [];
+  for (let day = 1; day <= new Date(y, m, 0).getDate(); day++) {
+    const date = new Date(y, m - 1, day), ds = isoDate(date), dow = date.getDay();
+    const rule = holidays.has(ds) ? { type: 'Lễ: ' + holidays.get(ds), days: 1 }
+      : dow === 6 ? { type: 'Trực Thứ 7', days: 1 } : dow === 5 ? { type: 'Trực Thứ 6', days: 0.5 } : null;
+    if (!rule) continue;
+    trucOnDate(date, true).forEach(n => rows.push({ emp: n.replace(' (kèm)', ''), key: ds, ...rule }));
+  }
+  return rows;
+}
 function renderCompTab() {
   const holBox = document.getElementById('holChips');
   if (!holBox) return;
   holBox.innerHTML = cloudHolidays.map((h, i) =>
-    `<span style="background:#fef3c7;color:#92400e;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:600;">${h.date}: ${h.name} <a href="#" style="color:#dc2626;text-decoration:none;margin-left:4px;" onclick="removeHolidayCloud(${i});return false;">×</a></span>`
+    `<span style="background:#fef3c7;color:#92400e;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:600;">${h.date}: ${escHtml(h.name)} <a href="#" style="color:#dc2626;text-decoration:none;margin-left:4px;" onclick="removeHolidayCloud(${i});return false;">×</a></span>`
   ).join('');
-  const holSet = new Set(cloudHolidays.map(h => h.date));
-  const y = +(document.getElementById('inpYear')?.value || 2027);
-  const m = +(document.getElementById('selMonth')?.value || 1);
-  let html = '<thead><tr><th>Ngày</th><th>Loại</th><th style="text-align:left">Nhân viên trực (+1 bù từng người)</th></tr></thead><tbody>';
-  for (let w = 1; w <= 4; w++) {
-    const dates = getWeekDates(y, m, w);
-    const wk = `${y}-${String(m).padStart(2,'0')}-W${w}`;
-    dates.forEach((d, di) => {
-      const ds = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-      if (d.getDay() === 6 || holSet.has(ds)) {
-        const crew = (appState.cells && appState.cells[wk] && appState.cells[wk][`TRUC_${di}`]) || [];
-        const chips = crew.length ? crew.map(emp => {
-          const done = !!(cloudCompCredits[ds] && cloudCompCredits[ds][emp]);
-          const bu = (leaveBalances[emp] && leaveBalances[emp].bu) || 0;
-          const esc = emp.replace(/'/g, "\\'");
-          return `<span style="display:inline-flex;align-items:center;gap:4px;border:1px solid #cbd5e1;border-radius:6px;padding:2px 6px;margin:2px;background:#fff;">${emp} (${bu} bù) <button class="sm ${done?'':'primary'}" onclick="toggleCompCreditCloud('${ds}','${esc}')">${done?'Hoàn tác -1':'+1 bù'}</button></span>`;
-        }).join('') : '<span style="color:#64748b;">Chưa xếp lịch trực</span>';
-        html += `<tr><td><b>${ds}</b></td><td>${d.getDay()===6?'Thứ 7':'Ngày lễ'}</td><td style="text-align:left;">${chips}</td></tr>`;
-      }
+  const sel = document.getElementById('compEmp');
+  if (sel.options.length !== appState.employees.length) sel.innerHTML = appState.employees.map(e => `<option>${escHtml(e)}</option>`).join('');
+
+  const y = +document.getElementById('inpYear').value, m = +document.getElementById('selMonth').value;
+  const prefix = `${y}-${String(m).padStart(2, '0')}`;
+  const rows = dutyRows(y, m);
+  // thêm các dòng đã cộng hoặc thêm tay không còn nằm trong lịch trực
+  appState.employees.forEach(emp => {
+    const all = Object.assign({}, (appState.compLedger || {})[emp], (leaveBalances[emp] || {}).credits);
+    Object.keys(all).filter(k => k.startsWith(prefix) && all[k] && !rows.some(r => r.emp === emp && r.key === k))
+      .forEach(k => rows.push({ emp, key: k, type: all[k].note || 'Thêm tay', days: all[k].days }));
+  });
+  rows.sort((a, b) => a.key.localeCompare(b.key));
+
+  const total = {};
+  const body = rows.map(r => {
+    const done = creditOf(r.emp, r.key);
+    if (done) total[r.emp] = (total[r.emp] || 0) + done.days;
+    const args = `'${r.key}','${escJsStr(r.emp)}'`;
+    return `<tr><td><b>${r.key.slice(0, 10)}</b></td><td>${escHtml(r.type)}</td><td style="text-align:left">${escHtml(r.emp)}</td>
+      <td><input type="number" step="0.5" value="${done ? done.days : r.days}" style="width:70px" ${done ? 'disabled' : ''}></td>
+      <td>${done ? `<span style="color:#15803d;font-weight:700;">Đã cộng</span> <button class="sm" onclick="undoCredit(${args})">Hoàn tác</button>`
+        : `<button class="sm primary comp-add" data-key="${r.key}" data-emp="${escHtml(r.emp)}" data-type="${escHtml(r.type)}" onclick="creditRows([this])">Cộng</button>`}</td></tr>`;
+  }).join('');
+  document.getElementById('compCreditsTable').innerHTML = '<thead><tr><th>Ngày</th><th>Loại</th><th style="text-align:left">Nhân viên</th><th>Số ngày bù</th><th>Trạng thái</th></tr></thead><tbody>'
+    + (body || '<tr><td colspan="5">Tháng này chưa có ca trực Thứ 6, Thứ 7 hoặc ngày lễ trên lịch</td></tr>') + '</tbody>';
+  document.getElementById('compSumTable').innerHTML = '<thead><tr><th style="text-align:left">Nhân viên</th><th>Đã cộng trong tháng</th><th>Ngày bù còn lại</th></tr></thead><tbody>'
+    + appState.employees.filter(e => total[e]).map(e => `<tr><td style="text-align:left">${escHtml(e)}</td><td><b>${total[e]}</b></td><td>${(leaveBalances[e] || {}).bu || 0}</td></tr>`).join('') + '</tbody>';
+}
+// Cộng / trừ vào số ngày bù trên máy chủ. changes: [{emp, key, days, note}] ; days = null là hoàn tác
+async function applyCredits(changes) {
+  if (!requireAuth() || !changes.length) return;
+  const pass = staffPassCache || prompt('Xác nhận mật khẩu admin / người xếp lịch:', '');
+  if (!pass) return;
+  try {
+    const cur = await (await fetch('/api/leaves')).json();
+    if (!cur.ok || !cur.data) throw new Error('Không tải được số ngày bù hiện tại');
+    const balances = cur.data.balances || {};
+    const ledger = JSON.parse(JSON.stringify(appState.compLedger || {}));
+    leaveBalances = Object.assign({}, leaveBalances, balances);
+    changes.forEach(c => {
+      const done = creditOf(c.emp, c.key);
+      if ((c.days === null) === !done) return; // đã cộng rồi, hoặc không có gì để hoàn tác
+      const b = balances[c.emp] = balances[c.emp] || { phep: 12, bu: 0 };
+      b.credits = b.credits || {};
+      ledger[c.emp] = ledger[c.emp] || {};
+      const entry = c.days === null ? null : { days: c.days, note: c.note };
+      b.bu = (Number(b.bu) || 0) + (entry ? entry.days : -done.days);
+      b.credits[c.key] = ledger[c.emp][c.key] = entry; // null = đã hoàn tác
     });
+    const j = await (await fetch('/api/leaves', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'set_balances', balances, password: pass }) })).json();
+    if (!j.ok) { staffPassCache = ''; return alert(j.message || 'Máy chủ không cho lưu'); }
+    staffPassCache = pass;
+    appState.compLedger = ledger;
+    saveState();
+    leaveBalances = (j.data && j.data.balances) || balances;
+    renderCompTab(); renderBalancesTab();
+    toast('Đã cập nhật ngày bù');
+  } catch (e) {
+    alert('Lỗi cập nhật ngày bù: ' + e.message);
   }
-  const tbl = document.getElementById('compCreditsTable');
-  if (tbl) tbl.innerHTML = html + '</tbody>';
+}
+function creditRows(buttons) {
+  applyCredits([...buttons].map(b => ({ emp: b.dataset.emp, key: b.dataset.key, note: b.dataset.type,
+    days: parseFloat(b.closest('tr').querySelector('input').value) || 0 })).filter(c => c.days));
+}
+function undoCredit(key, emp) {
+  if (confirm(`Hoàn tác ngày bù ${key.slice(0, 10)} của ${emp}?`)) applyCredits([{ emp, key, days: null }]);
+}
+function addManualCredit() {
+  const date = document.getElementById('compDate').value;
+  const days = parseFloat(document.getElementById('compDays').value);
+  if (!date || !days) return alert('Chọn ngày và nhập số ngày bù!');
+  applyCredits([{ emp: document.getElementById('compEmp').value, key: date + '#' + Date.now(), days,
+    note: document.getElementById('compNote').value.trim() || 'Thêm tay' }]);
 }
 
 async function addHolidayCloud() {
@@ -2623,19 +2793,6 @@ async function removeHolidayCloud(idx) {
   const r = await fetch('/api/leaves', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ action:'save_holidays', holidays: next, password: pass }) });
   const j = await r.json();
   if (j.ok) { cloudHolidays = j.data.holidays; renderCompTab(); toast('Đã xóa ngày lễ'); } else alert(j.message);
-}
-
-async function toggleCompCreditCloud(ds, emp) {
-  const pass = prompt('Xác nhận mật khẩu:', '') || '';
-  const r = await fetch('/api/leaves', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ action:'toggle_comp_credit', date: ds, employee: emp, password: pass }) });
-  const j = await r.json();
-  if (j.ok && j.data) {
-    cloudCompCredits = j.data.compCredits || {};
-    leaveBalances = j.data.balances || leaveBalances;
-    renderCompTab();
-    renderBalancesTab();
-    toast('Đã cập nhật ngày bù cho ' + emp);
-  } else alert(j.message || 'Lỗi');
 }
 
 function setHistSubMode(m) {
@@ -2715,7 +2872,7 @@ async function deleteAccCloud(u) {
 switchTab = function(tab, btn) {
   document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
   if (btn) btn.classList.add('active');
-  ['schedule','groups','tua','matrix','stats','quotas','balances','comp','history','accounts'].forEach(id => {
+  ['schedule','groups','tua','matrix','stats','quotas','positions','balances','comp','history','accounts'].forEach(id => {
     const el = document.getElementById('view-' + id);
     if (el) el.classList.toggle('hidden', id !== tab);
   });
@@ -2729,6 +2886,7 @@ switchTab = function(tab, btn) {
   if (tab === 'history') { loadLeaveBalancesFromCloud(); renderHistoryTab(); }
   if (tab === 'accounts') { loadLeaveBalancesFromCloud(); renderAccountsTab(); }
   if (tab === 'quotas') renderQuotasTab();
+  if (tab === 'positions') renderPositionsTab();
 };
 
 restoreAuthSession();
