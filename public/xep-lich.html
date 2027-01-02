@@ -742,6 +742,12 @@ document.addEventListener('DOMContentLoaded', () => {
 </script>
 <style>body:not(.readonly-mode) .emp-frame.ra-fixed{cursor:default}</style>
 <style>.s-mark{color:#334155;font-weight:800;margin-left:3px}.emp-frame{flex-wrap:wrap}.emp-frame:has(.s-mark){justify-content:flex-start}.swap{cursor:pointer}</style>
+<style>
+.dept-extra-side,td.dept-extra-side{background:#e2e8f0;color:#1e293b}
+.tab-ro .edit-only,.tab-ro .cell-add-btn,#view-accounts.tab-ro button{display:none!important}
+.tab-ro table input,.tab-ro table select,.tab-ro .emp-edit,.tab-ro .matrix-x,.tab-ro .matrix-empty{pointer-events:none}
+body.no-sched-edit button[onclick^="runAuto"],body.not-admin #btnOpenChangePass,body.not-admin button[onclick="exportJSONBackup()"],body.not-admin button[onclick="openSyncModal()"],body.not-admin button[onclick="resetAllData()"]{display:none!important}
+</style>
 </head>
 <body>
 <div id="portalSwitchBar" style="background:#0f172a;color:#fff;padding:7px 16px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:12.5px;">
@@ -900,7 +906,7 @@ document.addEventListener('DOMContentLoaded', () => {
           <button class="primary sm" onclick="addPosition()">+ Thêm vị trí</button>
         </div>
       </div>
-      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:10px;"><b>Tên phòng:</b><span id="deptNameList" style="display:flex;gap:6px;flex-wrap:wrap;"></span></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:10px;"><b>Tên phòng:</b><span id="deptNameList" style="display:flex;gap:6px;flex-wrap:wrap;"></span><input type="text" id="newDeptName" placeholder="Tên phòng mới..."><button class="primary sm edit-only" onclick="addDept()">+ Thêm phòng</button></div>
       <table class="matrix-table" id="positionTable"><thead><tr><th style="text-align:left">Vị trí</th><th>Phòng</th><th>Người làm được</th><th></th></tr></thead><tbody></tbody></table>
     </div>
   </div>
@@ -1009,6 +1015,22 @@ document.addEventListener('DOMContentLoaded', () => {
     <h3 id="tuaPickTitle" style="margin:0 0 8px;color:var(--primary);"></h3>
     <div id="tuaPickList" class="replace-all-grid" style="max-height:60vh"></div>
     <div style="display:flex;justify-content:flex-end;margin-top:10px;"><button onclick="document.getElementById('tuaPickModal').classList.add('hidden')">Đóng</button></div>
+  </div>
+</div>
+
+<div id="permModal" class="modal-bg hidden" onclick="if(event.target===this) this.classList.add('hidden')">
+  <div class="modal">
+    <h3 id="permTitle" style="margin:0 0 8px;color:var(--primary);"></h3>
+    <div id="permRows" class="modal-list"></div>
+    <div style="display:flex;gap:14px;flex-wrap:wrap;margin-bottom:10px;">
+      <b>Trang Xin nghỉ:</b>
+      <label><input type="checkbox" id="permApprove"> Duyệt đơn</label>
+      <label><input type="checkbox" id="permDelete"> Xóa đơn</label>
+    </div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;">
+      <button onclick="document.getElementById('permModal').classList.add('hidden')">Hủy</button>
+      <button class="primary" onclick="savePerms()">Lưu</button>
+    </div>
   </div>
 </div>
 
@@ -1195,7 +1217,7 @@ function saveState() {
 }
 
 function resetAllData() {
-  if (!requireAuth()) return;
+  if (!requireAdmin()) return;
   if (!confirm('Nạp lại toàn bộ dữ liệu gốc (45 NV, 22 vị trí, 6 nhóm, 6 tua)?')) return;
   localStorage.removeItem(STORAGE_KEY);
   appState = createDefaultState();
@@ -1293,16 +1315,36 @@ function deptIndex(id) {
   if (d !== undefined) return d;
   return EXTRA_ROWS[id] ? (EXTRA_ROWS[id].skill === 0 ? 0 : 1) : defaultDept(id);
 }
-function deptName(d) { return (appState.deptNames || {})[d] || DEPTS[d]; }
+function deptName(d) { return (appState.deptNames || {})[d] || DEPTS[d] || (appState.extraDepts || [])[d - DEPTS.length] || ''; }
+// 4 phòng gốc + phòng thêm (phòng đã xóa để tên rỗng)
+function deptList() {
+  return [0, 1, 2, 3, ...(appState.extraDepts || []).map((n, i) => n ? DEPTS.length + i : null).filter(d => d !== null)];
+}
+function addDept() {
+  if (!requireAuth()) return;
+  const inp = document.getElementById('newDeptName'), name = inp.value.trim();
+  if (!name) return alert('Nhập tên phòng!');
+  if (deptList().some(d => deptName(d).toLowerCase() === name.toLowerCase())) return alert('Phòng này đã có!');
+  appState.extraDepts = [...(appState.extraDepts || []), name];
+  inp.value = ''; saveState(); renderPositionsTab();
+  toast('Đã thêm phòng. Hãy thêm hoặc chuyển vị trí vào phòng này.');
+}
+function removeDept(d) {
+  if (!requireAuth()) return;
+  if (quotaRowIds().some(id => deptIndex(id) === d)) return alert('Phòng còn vị trí. Hãy chuyển hoặc xóa các vị trí trước.');
+  if (!confirm('Xóa phòng "' + deptName(d) + '"?')) return;
+  const extra = [...appState.extraDepts]; extra[d - DEPTS.length] = '';
+  appState.extraDepts = extra; saveState(); renderPositionsTab();
+}
 function isHiddenPos(i) { return !!(appState.hiddenPos || {})[i]; }
 const escHtml = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 
 function renderPositionsTab() {
-  const options = sel => DEPTS.map((_, d) => `<option value="${d}" ${sel === d ? 'selected' : ''}>${escHtml(deptName(d))}</option>`).join('');
+  const options = sel => deptList().map(d => `<option value="${d}" ${sel === d ? 'selected' : ''}>${escHtml(deptName(d))}</option>`).join('');
   const newSel = document.getElementById('newPosDept');
   newSel.innerHTML = options(+newSel.value || 0);
-  document.getElementById('deptNameList').innerHTML = DEPTS.map((_, d) =>
-    `<input type="text" value="${escHtml(deptName(d))}" onchange="renameDept(${d}, this.value)">`).join('');
+  document.getElementById('deptNameList').innerHTML = deptList().map(d =>
+    `<span style="display:inline-flex;gap:2px;"><input type="text" value="${escHtml(deptName(d))}" onchange="renameDept(${d}, this.value)">${d >= DEPTS.length ? `<button class="sm danger" onclick="removeDept(${d})">×</button>` : ''}</span>`).join('');
   document.querySelector('#positionTable tbody').innerHTML = quotaRowIds().map(id => {
     const extra = !!EXTRA_ROWS[id];
     const name = extra ? rowLabel(id) : appState.positions[id];
@@ -1318,7 +1360,8 @@ function renderPositionsTab() {
 }
 function renameDept(d, name) {
   if (!requireAuth() || !name.trim()) return renderPositionsTab();
-  appState.deptNames = Object.assign({}, appState.deptNames, { [d]: name.trim() });
+  if (d < DEPTS.length) appState.deptNames = Object.assign({}, appState.deptNames, { [d]: name.trim() });
+  else { const extra = [...appState.extraDepts]; extra[d - DEPTS.length] = name.trim(); appState.extraDepts = extra; }
   saveState(); renderPositionsTab();
 }
 function addPosition() {
@@ -1425,7 +1468,7 @@ function saveQuotasConfig() {
   });
   appState.quotas = quotas;
   saveState();
-  if (localStorage.getItem('BM_XN_006_04_AUTO_SCHED') === '1') runAuto(autoScheduleWeek);
+  if (canEdit('schedule') && localStorage.getItem('BM_XN_006_04_AUTO_SCHED') === '1') runAuto(autoScheduleWeek);
   renderSchedule();
   toast('Đã lưu định mức');
 }
@@ -1465,7 +1508,7 @@ function weekLeaveMap(day) {
   return leaveMap(getWeekDates(appState.currentYear, appState.currentMonth, appState.currentWeek)[day]);
 }
 async function runAuto(fn) {
-  if (!requireAuth()) return;
+  if (!requireAuth('schedule')) return;
   const ok = window.refreshLeaves ? await window.refreshLeaves() : false;
   if (!ok && !confirm('Không tải được đơn nghỉ từ máy chủ. Vẫn xếp lịch?')) return;
   fn();
@@ -1635,6 +1678,7 @@ function renderSchedule() {
     return h + '</tr>';
   };
   const ids = quotaRowIds();
+  (appState.extraDepts || []).forEach(() => deptRanges.push({ cls: 'dept-extra-side' }));
   const deptOf = id => deptRanges[deptIndex(id)];
   deptRanges.forEach(dr => {
     ids.filter(id => deptOf(id) === dr).forEach((id, n, arr) => {
@@ -1646,7 +1690,7 @@ function renderSchedule() {
 }
 
 function applyTuaToWeek(silent) {
-  if (!silent && !requireAuth()) return;
+  if (!silent && !requireAuth('schedule')) return;
   const wk = weekKey(appState.currentWeek);
   if (!appState.cells[wk]) appState.cells[wk] = {};
   const dates = getWeekDates(appState.currentYear, appState.currentMonth, appState.currentWeek);
@@ -1671,7 +1715,7 @@ function applyTuaToWeek(silent) {
 }
 
 function autoScheduleWeek() {
-  if (!requireAuth()) return;
+  if (!requireAuth('schedule')) return;
   const wk = weekKey(appState.currentWeek);
   const old = appState.cells[wk] || {};
   const next = {};
@@ -1737,7 +1781,7 @@ function autoScheduleWeek() {
 }
 
 function autoScheduleMonth() {
-  if (!requireAuth()) return;
+  if (!requireAuth('schedule')) return;
   const oldW = appState.currentWeek;
   for (let w = 1; w <= 5; w++) {
     appState.currentWeek = w;
@@ -1750,7 +1794,7 @@ function autoScheduleMonth() {
 }
 
 function clearCurrentWeek() {
-  if (!requireAuth()) return;
+  if (!requireAuth('schedule')) return;
   if (!confirm('Xóa toàn bộ phân công trong Tuần ' + appState.currentWeek + '?')) return;
   appState.cells[weekKey(appState.currentWeek)] = {};
   saveState();
@@ -2037,6 +2081,7 @@ function exportJSONBackup() {
 }
 
 function openBackupModal() {
+  if (!requireAdmin()) return;
   renderBackupSlots();
   document.getElementById('backupModal').classList.remove('hidden');
 }
@@ -2112,7 +2157,7 @@ function dirStore(mode, fn) {
 [0, 1, 2].forEach(async i => { const h = await dirStore('readonly', st => st.get(i)); if (h) backupDirHandles[i] = h; });
 
 function openSyncModal() {
-  if (!requireAuth()) return;
+  if (!requireAdmin()) return;
   document.getElementById('syncSlots').innerHTML = backupTargets.map((t, i) => `
     <label class="modal-item"><input type="radio" name="syncSlot" value="${i}" ${i === 0 ? 'checked' : ''}>
       <span><b>Vị trí ${i + 1}</b> — ${backupDirHandles[i] ? backupDirHandles[i].name : 'chưa gắn thư mục (chọn file)'}</span></label>`).join('');
@@ -2264,17 +2309,52 @@ let currentUser = "";
 let authExpireAt = 0;
 let authTimerInterval = null;
 
-function requireAuth() {
+const PERM_TABS = [['schedule','Lịch Tuần / Tháng'],['groups','Quản lý Nhóm'],['tua','Tua Trực & Trực Kèm'],['matrix','Ma trận'],['stats','Thống kê công'],
+  ['quotas','Định mức'],['positions','Vị trí làm việc'],['balances','Ngày phép & Bù'],['comp','Ngày được bù'],['history','Lịch sử'],['accounts','Tài khoản & Mật khẩu']];
+// Tab Tài khoản mặc định ẩn, các tab khác mặc định được sửa
+const permOf = (perms, t) => perms['tab_' + t] === undefined ? (t === 'accounts' ? 0 : 2) : +perms['tab_' + t];
+let currentAcc = null;      // { isAdmin, perms }
+let currentTab = 'schedule';
+function isAdminUser() { return !!(isLoggedIn && currentAcc && currentAcc.isAdmin); }
+// 0 = ẩn, 1 = chỉ xem, 2 = được sửa. Tài khoản cũ chưa phân quyền: sửa được mọi tab trừ Tài khoản
+function tabLevel(tab) {
+  if (!isLoggedIn) return 0;
+  if (isAdminUser()) return 2;
+  const level = permOf((currentAcc && currentAcc.perms) || {}, tab);
+  return tab === 'schedule' ? Math.max(1, level) : level;
+}
+function canEdit(tab) { return tabLevel(tab) === 2; }
+function applyPerms() {
+  document.querySelectorAll('.tabs .tab').forEach(b => {
+    const m = (b.getAttribute('onclick') || '').match(/switchTab\('(\w+)'/);
+    if (m) b.style.display = (isLoggedIn && tabLevel(m[1]) === 0) ? 'none' : '';
+  });
+  PERM_TABS.forEach(([t]) => {
+    const view = document.getElementById('view-' + t);
+    if (view) view.classList.toggle('tab-ro', isLoggedIn && !canEdit(t));
+  });
+  document.body.classList.toggle('not-admin', isLoggedIn && !isAdminUser());
+  document.body.classList.toggle('no-sched-edit', isLoggedIn && !canEdit('schedule'));
+}
+
+function requireAuth(tab) {
   if (!isLoggedIn) {
     toast('Vui lòng đăng nhập để chỉnh sửa');
     openLoginModal();
     return false;
   }
   resetAuthTimer();
+  if (!canEdit(tab || currentTab)) { toast('Tài khoản của bạn không có quyền sửa phần này'); return false; }
   return true;
+}
+function requireAdmin() {
+  if (isAdminUser()) { resetAuthTimer(); return true; }
+  toast('Chỉ tài khoản admin được làm việc này');
+  return false;
 }
 
 function updateAuthUI() {
+  applyPerms();
   checkNegativeAlarm();
   document.body.classList.toggle('readonly-mode', !isLoggedIn);
   const statusEl = document.getElementById('authStatus');
@@ -2308,7 +2388,7 @@ function startAuthTimer() {
 function resetAuthTimer() {
   if (!isLoggedIn) return;
   authExpireAt = Date.now() + AUTO_LOGOUT_MS;
-  sessionStorage.setItem(AUTH_SESSION_KEY, JSON.stringify({ user: currentUser, expireAt: authExpireAt }));
+  sessionStorage.setItem(AUTH_SESSION_KEY, JSON.stringify({ user: currentUser, expireAt: authExpireAt, acc: currentAcc }));
   updateAuthUI();
 }
 
@@ -2320,6 +2400,7 @@ function restoreAuthSession() {
     if (s && s.user && s.expireAt > Date.now()) {
       isLoggedIn = true;
       currentUser = s.user;
+      currentAcc = s.acc || { isAdmin: s.user === 'admin', perms: {} };
       authExpireAt = s.expireAt;
       startAuthTimer();
     } else {
@@ -2341,31 +2422,38 @@ function closeLoginModal() {
   document.getElementById('loginModal').classList.add('hidden');
 }
 
-function submitLogin() {
+async function submitLogin() {
   const u = document.getElementById('loginUser').value.trim().toLowerCase();
   const p = document.getElementById('loginPass').value;
-  if (!u || !p) {
-    document.getElementById('loginError').textContent = 'Vui lòng nhập tài khoản và mật khẩu.';
-    return;
+  const err = document.getElementById('loginError');
+  if (!u || !p) { err.textContent = 'Vui lòng nhập tài khoản và mật khẩu.'; return; }
+  err.textContent = 'Đang kiểm tra...';
+  let accounts = null;
+  try {
+    const j = await (await fetch('/api/leaves')).json();
+    accounts = j.ok && j.data && j.data.accounts;
+  } catch (e) {}
+  const name = accounts && Object.keys(accounts).find(k => k.toLowerCase() === u);
+  let acc = null;
+  if (name && accounts[name].pass) {
+    if (accounts[name].pass === p) acc = { isAdmin: !!accounts[name].isAdmin, perms: accounts[name].perms || {} };
+  } else if ((!accounts || name) && AUTH_ACCOUNTS[u] === p) {
+    // máy chủ không trả về danh sách / mật khẩu: dùng tài khoản gốc
+    acc = { isAdmin: u === 'admin', perms: {} };
   }
-  if (AUTH_ACCOUNTS[u] && AUTH_ACCOUNTS[u] === p) {
-    isLoggedIn = true;
-    currentUser = u;
-    if (localStorage.getItem(STORAGE_KEY)) appState = loadState();
-    initHeader();
-    authExpireAt = Date.now() + AUTO_LOGOUT_MS;
-    sessionStorage.setItem(AUTH_SESSION_KEY, JSON.stringify({ user: currentUser, expireAt: authExpireAt }));
-    closeLoginModal();
-    startAuthTimer();
-    updateAuthUI();
-    renderSchedule();
-    if (!document.getElementById('view-matrix').classList.contains('hidden')) renderMatrix();
-    if (!document.getElementById('view-groups').classList.contains('hidden')) renderGroups();
-    if (!document.getElementById('view-tua').classList.contains('hidden')) renderTuaTab();
-    toast('Đăng nhập thành công — có quyền chỉnh sửa (10 phút)');
-  } else {
-    document.getElementById('loginError').textContent = 'Sai tài khoản hoặc mật khẩu!';
-  }
+  if (!acc) { err.textContent = 'Sai tài khoản hoặc mật khẩu!'; return; }
+  isLoggedIn = true;
+  currentUser = u;
+  currentAcc = acc;
+  if (localStorage.getItem(STORAGE_KEY)) appState = loadState();
+  initHeader();
+  authExpireAt = Date.now() + AUTO_LOGOUT_MS;
+  sessionStorage.setItem(AUTH_SESSION_KEY, JSON.stringify({ user: currentUser, expireAt: authExpireAt, acc }));
+  closeLoginModal();
+  startAuthTimer();
+  updateAuthUI();
+  switchTab('schedule', document.querySelector('.tabs .tab'));
+  toast('Đăng nhập thành công (tự thoát sau 10 phút không thao tác)');
 }
 
 function saveAllAndLogout() {
@@ -2376,6 +2464,7 @@ function saveAllAndLogout() {
 
 function logoutAuth(msg) {
   isLoggedIn = false;
+  currentAcc = null;
   currentUser = "";
   authExpireAt = 0;
   sessionStorage.removeItem(AUTH_SESSION_KEY);
@@ -2584,7 +2673,8 @@ async function syncScheduleFromCloud() {
 }
 
 async function pushScheduleToCloud() {
-  if (!requireAuth()) return;
+  if (!isLoggedIn) return requireAuth();
+  if (!PERM_TABS.some(([t]) => canEdit(t))) return toast('Tài khoản chỉ có quyền xem');
   try {
     const r = await fetch('/api/schedule', {
       method: 'POST',
@@ -2880,27 +2970,65 @@ async function clearAuditCloud() {
 function renderAccountsTab() {
   const tbl = document.getElementById('accManageTable');
   if (!tbl) return;
-  let h = '<thead><tr><th>Tài khoản</th><th>Vai trò / Quyền</th><th>Thao tác</th></tr></thead><tbody>';
+  let h = '<thead><tr><th>Tài khoản</th><th style="text-align:left">Quyền</th><th>Thao tác</th></tr></thead><tbody>';
   Object.entries(cloudAccounts || {}).forEach(([u, acc]) => {
-    const perms = acc.isAdmin ? 'Super Admin (toàn quyền)' : Object.keys(acc.perms||{}).filter(k=>acc.perms[k]).join(', ');
-    h += `<tr><td><b>${u}</b></td><td>${perms}</td><td>
-      <button class="sm" style="background:#d97706;color:#fff;border:none;border-radius:6px;padding:4px 8px;cursor:pointer;font-weight:600;margin-right:4px;" onclick="openChangePassFor('${u}')">Đổi mật khẩu</button>
-      ${u==='admin'?'':`<button class="sm danger" onclick="deleteAccCloud('${u}')">Xóa</button>`}
+    const perms = acc.perms || {};
+    const names = level => PERM_TABS.filter(([t]) => permOf(perms, t) === level).map(x => x[1]).join(', ');
+    const text = acc.isAdmin ? 'Admin (toàn quyền)'
+      : `<b>Sửa:</b> ${names(2) || '—'}<br><b>Chỉ xem:</b> ${names(1) || '—'}<br><b>Xin nghỉ:</b> ${[perms.approve_leave ? 'duyệt' : '', perms.delete_leave ? 'xóa' : ''].filter(Boolean).join(', ') || '—'}`;
+    const arg = escJsStr(u);
+    h += `<tr><td><b>${escHtml(u)}</b></td><td style="text-align:left">${text}</td><td>
+      ${acc.isAdmin ? '' : `<button class="sm primary" onclick="openPermModal('${arg}')">Phân quyền</button>`}
+      <button class="sm" onclick="openChangePassFor('${arg}')">Đổi mật khẩu</button>
+      ${u === 'admin' ? '' : `<button class="sm danger" onclick="deleteAccCloud('${arg}')">Xóa</button>`}
     </td></tr>`;
   });
   tbl.innerHTML = h + '</tbody>';
 }
 
-async function createAccCloud() {
-  const u = (document.getElementById('newAccUser').value || '').trim();
-  const p = (document.getElementById('newAccPass').value || '').trim();
-  if (!u || !p) return alert('Nhập đủ tài khoản và mật khẩu!');
-  const adminPass = prompt('Nhập mật khẩu admin để xác nhận tạo:', '') || '';
+let permTarget = null;
+function openPermModal(user) {
+  if (!requireAuth('accounts')) return;
+  permTarget = user;
+  const perms = (cloudAccounts[user] || {}).perms || {};
+  const fresh = !cloudAccounts[user];
+  document.getElementById('permTitle').textContent = (fresh ? 'Tạo tài khoản: ' : 'Phân quyền: ') + user;
+  document.getElementById('permRows').innerHTML = PERM_TABS.map(([t, label]) => {
+    const v = fresh ? (t === 'schedule' ? 1 : 0) : permOf(perms, t);
+    const opts = [[0, 'Ẩn'], [1, 'Chỉ xem'], [2, 'Được sửa']].filter(o => o[0] || t !== 'schedule')
+      .map(([n, x]) => `<option value="${n}" ${n === v ? 'selected' : ''}>${x}</option>`).join('');
+    return `<label class="modal-item" style="justify-content:space-between">${label}<select data-tab="${t}">${opts}</select></label>`;
+  }).join('');
+  document.getElementById('permApprove').checked = !!perms.approve_leave;
+  document.getElementById('permDelete').checked = !!perms.delete_leave;
+  document.getElementById('permModal').classList.remove('hidden');
+}
+async function savePerms() {
+  if (!requireAuth('accounts') || !permTarget) return;
+  const perms = { approve_leave: document.getElementById('permApprove').checked, delete_leave: document.getElementById('permDelete').checked };
+  document.querySelectorAll('#permRows select').forEach(el => { perms['tab_' + el.dataset.tab] = +el.value; });
+  perms.edit_schedule = perms.tab_schedule === 2;
+  perms.manage_balances = perms.tab_balances === 2 || perms.tab_comp === 2;
+  const adminPass = prompt('Nhập mật khẩu admin để lưu:', '');
+  if (!adminPass) return;
   const next = Object.assign({}, cloudAccounts);
-  next[u] = { pass: p, isAdmin: false, perms: { edit_schedule:true, manage_balances:true, approve_leave:true, delete_leave:true } };
-  const r = await fetch('/api/leaves', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ action:'save_accounts', accounts: next, password: adminPass }) });
-  const j = await r.json();
-  if (j.ok && j.data) { cloudAccounts = j.data.accounts; renderAccountsTab(); toast('Đã tạo tài khoản ' + u); } else alert(j.message);
+  const old = next[permTarget] || { pass: document.getElementById('newAccPass').value.trim(), isAdmin: false };
+  next[permTarget] = Object.assign({}, old, { perms });
+  const j = await (await fetch('/api/leaves', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action: 'save_accounts', user: 'admin', accounts: next, password: adminPass }) })).json();
+  if (!j.ok || !j.data) return alert(j.message || 'Không lưu được');
+  cloudAccounts = j.data.accounts || next;
+  document.getElementById('permModal').classList.add('hidden');
+  document.getElementById('newAccUser').value = document.getElementById('newAccPass').value = '';
+  renderAccountsTab();
+  const kept = ((cloudAccounts[permTarget] || {}).perms || {}).tab_schedule !== undefined;
+  alert(kept ? 'Đã lưu tài khoản ' + permTarget : 'Đã lưu, nhưng máy chủ KHÔNG giữ quyền theo tab. Cần sửa api/leaves.');
+}
+function createAccCloud() {
+  const u = document.getElementById('newAccUser').value.trim();
+  if (!u || !document.getElementById('newAccPass').value.trim()) return alert('Nhập đủ tài khoản và mật khẩu!');
+  if (Object.keys(cloudAccounts).some(k => k.toLowerCase() === u.toLowerCase())) return alert('Tài khoản đã tồn tại!');
+  openPermModal(u);
 }
 
 async function deleteAccCloud(u) {
@@ -2914,6 +3042,8 @@ async function deleteAccCloud(u) {
 
 // Extend switchTab to support the 3 new tabs
 switchTab = function(tab, btn) {
+  if (isLoggedIn && tabLevel(tab) === 0) return;
+  currentTab = tab;
   document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
   if (btn) btn.classList.add('active');
   ['schedule','groups','tua','matrix','stats','quotas','positions','balances','comp','history','accounts'].forEach(id => {
