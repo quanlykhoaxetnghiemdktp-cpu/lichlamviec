@@ -741,6 +741,7 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 </script>
 <style>body:not(.readonly-mode) .emp-frame.ra-fixed{cursor:default}</style>
+<style>.s-mark{color:#334155;font-weight:800;margin-left:3px}.emp-frame{flex-wrap:wrap}.emp-frame:has(.s-mark){justify-content:flex-start}.swap{cursor:pointer}</style>
 </head>
 <body>
 <div id="portalSwitchBar" style="background:#0f172a;color:#fff;padding:7px 16px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:12.5px;">
@@ -1253,7 +1254,7 @@ function getDeptClass(idx) {
 const EXTRA_ROWS = { NB_PHU: { label: 'NHẬN BỆNH PHỤ', skill: 0, s: 2, c: 0 },
   SH_NHAN_MAU_NOI_TRU: { label: 'NHẬN MẪU NỘI TRÚ', skill: 4, s: 1, c: 1 },
   SH_IN_KQ_NOI_TRU: { label: 'IN KẾT QUẢ NỘI TRÚ', skill: 4, s: 1, c: 1 } };
-const RULE_LABELS = { same_person: '1 người làm cả Sáng & Chiều', split_sc: 'Tách người Sáng / Chiều', morning_only: 'Chỉ làm sáng', afternoon_only: 'Chỉ làm chiều' };
+const RULE_LABELS = { same_person: '1 người làm cả Sáng & Chiều', split_sc: 'Tách người Sáng / Chiều', partial: 'Có người cả ngày, người dư chỉ 1 buổi', morning_only: 'Chỉ làm sáng', afternoon_only: 'Chỉ làm chiều' };
 
 function quotaRowIds() {
   const ids = [];
@@ -1439,6 +1440,24 @@ function pickTua(d, i) {
   saveState();
 }
 
+// Người chỉ làm sáng ở vị trí của mình -> buổi chiều được đi vị trí khác
+function morningFree(wk, d) {
+  const names = [...(appState.cells[wk][`NB_PHU_${d}`] || [])];
+  quotaRowIds().forEach(id => {
+    const q = getQuota(id);
+    if (d < 5 && (q.rule === 'partial' || q.rule === 'same_person') && q.c > 0 && q.s > q.c) names.push(...(appState.cells[wk][`${id}_${d}`] || []).slice(q.c));
+  });
+  return names.map(x => x.replace(' (kèm)', ''));
+}
+// Bấm vào nhãn S / C để đổi người đó thành người làm cả ngày
+function makeFullDay(id, d, i) {
+  if (!requireAuth()) return;
+  const list = appState.cells[weekKey(appState.currentWeek)][`${id}_${d}`];
+  list.unshift(...list.splice(i, 1));
+  renderSchedule();
+  saveState();
+}
+
 function renderSchedule() {
   renderWeekPills();
   const wk = weekKey(appState.currentWeek);
@@ -1488,10 +1507,14 @@ function renderSchedule() {
       const map = weekLeaveMap(d);
       const diff = need ? list.filter(n => !offAt(n, id, d, map) && !isRaTruc(n, d)).length - need : 0;
       const warn = diff ? `<div class="quota-warn edit-only">${diff < 0 ? 'Thiếu ' + -diff : 'Thừa ' + diff}</div>` : '';
-      const phu = (appState.cells[wk][`NB_PHU_${d}`] || []).map(x => x.replace(' (kèm)', ''));
+      const phu = morningFree(wk, d);
       const hasPM = id !== 'NB_PHU' && id !== 0 && q.c > 0 && q.rule !== 'morning_only';
-      const tags = list.map((n, i) => (hasPM && phu.includes(n.replace(' (kèm)', ''))) ? '(C)'
-        : q.rule === 'split_sc' ? (i < q.s ? 'S' : 'C') : '');
+      const both = d < 5 && q.s > 0 && q.c > 0 && (q.rule === 'split_sc' || q.rule === 'same_person' || q.rule === 'partial');
+      const uneven = both && q.rule !== 'split_sc' && q.s > q.c;
+      const tags = list.map((n, i) => (hasPM && !(uneven && i >= q.c) && phu.includes(n.replace(' (kèm)', ''))) ? '(C)'
+        : !both ? ''
+        : q.rule === 'split_sc' ? (i < q.s ? 'S' : 'C')
+        : i < Math.min(q.s, q.c) ? 'SC' : q.s > q.c ? 'S' : 'C');
       h += `<td class="cell-click">${renderFramedCell(id, d, rowLabel(id), list, tags)}${warn}</td>`;
     }
     return h + '</tr>';
@@ -1592,7 +1615,7 @@ function autoScheduleWeek() {
     const ids = quotaRowIds();
     fill(ids.filter(id => !isPmOnly(id)), e => !used.has(e), () => 0);
     // Người Nhận bệnh phụ (buổi sáng) được nhận thêm vị trí chỉ làm chiều
-    const phu = new Set(appState.cells[wk][`NB_PHU_${d}`] || []);
+    const phu = new Set(morningFree(wk, d));
     const afterFirst = new Set(used);
     fill(ids.filter(isPmOnly), e => !afterFirst.has(e) || (phu.has(e) && !base.has(e)), e => phu.has(e) ? 1 : 0);
   }
@@ -2241,6 +2264,19 @@ function escJsStr(s) {
   return String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
 }
 
+// Nhãn ca sau tên: (S) (C) = nguyên ngày
+function shiftMarks(tag, posKey, dayIdx, i) {
+  if (!tag) return '';
+  const S = '<span class="s-mark">(S)</span>', C = '<span class="c-mark">(C)</span>';
+  if (tag === 'SC') return S + C;
+  if (tag === '(C)') return C;
+  const q = getQuota(posKey);
+  const html = tag === 'S' ? S : C;
+  if (q.rule === 'split_sc' || q.s === q.c) return html;
+  const keyArg = typeof posKey === 'string' ? `'${posKey}'` : posKey;
+  return `<span class="swap" title="Bấm để người này làm cả ngày" onclick="event.stopPropagation(); makeFullDay(${keyArg}, ${dayIdx}, ${i})">${html}</span>`;
+}
+
 function renderFramedCell(posKey, dayIdx, label, list, tags) {
   const leaves = weekLeaveMap(dayIdx);
   const keyArg = typeof posKey === 'string' ? `'${escJsStr(posKey)}'` : posKey;
@@ -2251,7 +2287,7 @@ function renderFramedCell(posKey, dayIdx, label, list, tags) {
     const off = ra || offAt(rawName, posKey, dayIdx, leaves);
     const offTag = off ? ` <span class="off-mark">${ra ? 'RA TRỰC' : leaves[rawName.replace(' (kèm)', '')] === 'pm' ? 'NGHỈ CHIỀU' : 'NGHỈ'}</span>` : '';
     if (posKey === 'RATRUC') return `<div class="emp-frame ra-fixed">${shortName(rawName)}${offTag}</div>`;
-    return `<div class="emp-frame${off ? ' on-leave' : ''}" onclick="event.stopPropagation(); openReplaceModal(${keyArg}, ${dayIdx}, '${labelEsc}', ${i}, '${rawEsc}')" title="Click để thay thế hoặc cho nghỉ">${shortName(rawName)}${tags && tags[i] ? ` <span class="${tags[i] === '(C)' ? 'c-mark' : 'c-badge'}">${tags[i]}</span>` : ''}${offTag}</div>`;
+    return `<div class="emp-frame${off ? ' on-leave' : ''}" onclick="event.stopPropagation(); openReplaceModal(${keyArg}, ${dayIdx}, '${labelEsc}', ${i}, '${rawEsc}')" title="Click để thay thế hoặc cho nghỉ">${shortName(rawName)}${shiftMarks(tags && tags[i], posKey, dayIdx, i)}${offTag}</div>`;
   }).join('');
   const btn = posKey === 'RATRUC' ? ''
     : posKey === 'TRUC' ? `<button type="button" class="cell-add-btn" onclick="event.stopPropagation(); openTuaPicker(${dayIdx})">Chọn tua</button>`
