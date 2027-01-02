@@ -900,6 +900,7 @@ document.addEventListener('DOMContentLoaded', () => {
           <button class="primary sm" onclick="addPosition()">+ Thêm vị trí</button>
         </div>
       </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:10px;"><b>Tên phòng:</b><span id="deptNameList" style="display:flex;gap:6px;flex-wrap:wrap;"></span></div>
       <table class="matrix-table" id="positionTable"><thead><tr><th style="text-align:left">Vị trí</th><th>Phòng</th><th>Người làm được</th><th></th></tr></thead><tbody></tbody></table>
     </div>
   </div>
@@ -1288,24 +1289,37 @@ const RULE_LABELS = { same_person: '1 người làm cả Sáng & Chiều', split
 const DEPTS = ['Phòng Khám', 'Phòng Sinh Hóa', 'Phòng Huyết Học', 'Hành Chánh'];
 function defaultDept(i) { return i <= 3 ? 0 : i <= 8 ? 1 : i <= 16 ? 2 : 3; }
 function deptIndex(id) {
-  if (EXTRA_ROWS[id]) return EXTRA_ROWS[id].skill === 0 ? 0 : 1;
   const d = (appState.posDept || {})[id];
-  return d === undefined ? defaultDept(id) : d;
+  if (d !== undefined) return d;
+  return EXTRA_ROWS[id] ? (EXTRA_ROWS[id].skill === 0 ? 0 : 1) : defaultDept(id);
 }
+function deptName(d) { return (appState.deptNames || {})[d] || DEPTS[d]; }
 function isHiddenPos(i) { return !!(appState.hiddenPos || {})[i]; }
 const escHtml = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 
 function renderPositionsTab() {
-  document.querySelector('#positionTable tbody').innerHTML = appState.positions.map((p, i) => {
-    if (isHiddenPos(i)) return '';
-    const added = i >= BASE_DATA.positions.length;
-    const opts = DEPTS.map((n, d) => `<option value="${d}" ${deptIndex(i) === d ? 'selected' : ''}>${n}</option>`).join('');
-    const people = appState.employees.filter(e => (appState.matrix[e] || []).includes(i)).length;
-    return `<tr><td style="text-align:left">${added ? `<input type="text" value="${escHtml(p)}" style="width:100%" onchange="renamePosition(${i}, this.value)">` : `<b>${escHtml(p)}</b>`}</td>
-      <td>${added ? `<select onchange="movePosition(${i}, +this.value)">${opts}</select>` : DEPTS[deptIndex(i)]}</td>
+  const options = sel => DEPTS.map((_, d) => `<option value="${d}" ${sel === d ? 'selected' : ''}>${escHtml(deptName(d))}</option>`).join('');
+  const newSel = document.getElementById('newPosDept');
+  newSel.innerHTML = options(+newSel.value || 0);
+  document.getElementById('deptNameList').innerHTML = DEPTS.map((_, d) =>
+    `<input type="text" value="${escHtml(deptName(d))}" onchange="renameDept(${d}, this.value)">`).join('');
+  document.querySelector('#positionTable tbody').innerHTML = quotaRowIds().map(id => {
+    const extra = !!EXTRA_ROWS[id];
+    const name = extra ? rowLabel(id) : appState.positions[id];
+    const arg = extra ? `'${id}'` : id;
+    const skill = skillOf(id);
+    const people = appState.employees.filter(e => (appState.matrix[e] || []).includes(skill)).length;
+    const added = !extra && id >= BASE_DATA.positions.length;
+    return `<tr data-id="${id}"><td style="text-align:left"><input type="text" value="${escHtml(name)}" style="width:100%" onchange="renamePosition(${arg}, this.value)"></td>
+      <td><select onchange="movePosition(${arg}, +this.value)">${options(deptIndex(id))}</select></td>
       <td>${people} người</td>
-      <td>${added ? `<button class="sm danger" onclick="removePosition(${i})">Xóa</button>` : '—'}</td></tr>`;
+      <td>${added ? `<button class="sm danger" onclick="removePosition(${id})">Xóa</button>` : '—'}</td></tr>`;
   }).join('');
+}
+function renameDept(d, name) {
+  if (!requireAuth() || !name.trim()) return renderPositionsTab();
+  appState.deptNames = Object.assign({}, appState.deptNames, { [d]: name.trim() });
+  saveState(); renderPositionsTab();
 }
 function addPosition() {
   if (!requireAuth()) return;
@@ -1326,7 +1340,10 @@ function addPosition() {
 }
 function renamePosition(i, name) {
   if (!requireAuth() || !name.trim()) return renderPositionsTab();
-  appState.positions[i] = name.trim(); saveState(); renderPositionsTab();
+  appState.quotas = Object.assign({}, appState.quotas, { [i]: getQuota(i) }); // giữ định mức khi đổi tên
+  if (EXTRA_ROWS[i]) appState.rowNames = Object.assign({}, appState.rowNames, { [i]: name.trim() });
+  else appState.positions[i] = name.trim();
+  saveState(); renderPositionsTab();
 }
 function movePosition(i, dept) {
   if (!requireAuth()) return renderPositionsTab();
@@ -1348,7 +1365,8 @@ function quotaRowIds() {
   return ids;
 }
 function rowLabel(id) {
-  if (EXTRA_ROWS[id]) return EXTRA_ROWS[id].label;
+  const custom = (appState.rowNames || {})[id];
+  if (EXTRA_ROWS[id]) return custom ? custom.toUpperCase() : EXTRA_ROWS[id].label;
   const up = String(appState.positions[id] || '').toUpperCase();
   return (id === 0 && up.includes('NHẬN BỆNH')) ? 'NHẬN BỆNH CHÍNH' : up;
 }
@@ -1620,7 +1638,7 @@ function renderSchedule() {
   const deptOf = id => deptRanges[deptIndex(id)];
   deptRanges.forEach(dr => {
     ids.filter(id => deptOf(id) === dr).forEach((id, n, arr) => {
-      html += '<tr>' + (n === 0 ? `<td class="dept-side ${dr.cls}" rowspan="${arr.length}">${dr.label}</td>` : '') + row(id);
+      html += '<tr>' + (n === 0 ? `<td class="dept-side ${dr.cls}" rowspan="${arr.length}">${escHtml(deptName(deptRanges.indexOf(dr)).toUpperCase())}</td>` : '') + row(id);
     });
   });
   document.getElementById('scheduleTable').innerHTML = html + '</tbody>';
@@ -2133,7 +2151,8 @@ async function runMultiLocationBackup() {
     alert('Vui lòng tick chọn ít nhất 1 trong 3 vị trí sao lưu!');
     return;
   }
-  const pkg = await buildBackupPayload();
+  const pkg = await buildBackupPayload().catch(() => null);
+  if (!pkg) return;
   let okCount = 0;
   let fallbackCount = 0;
 
@@ -2176,6 +2195,30 @@ function triggerJSONImport() {
   inp.click();
 }
 
+// Ghi lại phép/bù, ngày lễ, tài khoản lên máy chủ (chỉ các phần máy chủ cho ghi)
+async function restoreServerData(data) {
+  if (!data) return;
+  const jobs = [];
+  if (data.balances && Object.keys(data.balances).length) jobs.push(['ngày phép/bù', { action: 'set_balances', balances: data.balances }]);
+  if (Array.isArray(data.holidays) && data.holidays.length) jobs.push(['ngày lễ', { action: 'save_holidays', holidays: data.holidays }]);
+  const acc = data.accounts;
+  if (acc && acc.admin && Object.values(acc).every(a => a.pass)) jobs.push(['tài khoản', { action: 'save_accounts', user: 'admin', accounts: acc }]);
+  if (!jobs.length || !confirm('Khôi phục cả ' + jobs.map(j => j[0]).join(', ') + ' LÊN MÁY CHỦ?\nSố liệu hiện tại trên máy chủ sẽ bị ghi đè.')) return;
+  const password = prompt('Mật khẩu admin:', '');
+  if (!password) return;
+  const result = [];
+  for (const [label, body] of jobs) {
+    try {
+      const j = await (await fetch('/api/leaves', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...body, password }) })).json();
+      result.push(`${label}: ${j.ok ? 'đã khôi phục' : (j.message || 'lỗi')}`);
+    } catch (e) {
+      result.push(`${label}: lỗi kết nối`);
+    }
+  }
+  alert(result.join('\n'));
+}
+
 function importJSONFile(event) {
   const file = event.target.files && event.target.files[0];
   if (!file) return;
@@ -2200,6 +2243,7 @@ function importJSONFile(event) {
       if (!document.getElementById('view-matrix').classList.contains('hidden')) renderMatrix();
       if (!document.getElementById('view-stats').classList.contains('hidden')) renderStats('week');
       toast('Đã đồng bộ dữ liệu từ file JSON thành công!');
+      restoreServerData(parsed && parsed.server);
     } catch (err) {
       alert('Không thể đọc file JSON: ' + err.message);
     }
@@ -3209,25 +3253,6 @@ renderSchedule();
 
 
 
-<script id="cleanUpperPositionsScript">
-(function cleanUpperPositions() {
-  function run() {
-    const viewSched = document.getElementById('view-schedule');
-    if (!viewSched) return;
-    viewSched.querySelectorAll('td.pos-name, td.dept-side').forEach(td => {
-      if (td.closest('#schedLeaveTable')) return;
-      const orig = td.textContent || '';
-      const cleaned = orig.replace(/\([^)]*\)/g, '').replace(/\s+/g, ' ').trim().toUpperCase();
-      if (cleaned && cleaned !== orig.trim()) {
-        td.textContent = cleaned;
-      }
-    });
-  }
-  document.addEventListener('DOMContentLoaded', run);
-  setTimeout(run, 300);
-  setInterval(run, 2000);
-})();
-</script>
 
 
 <script id="scheduleLeaveSectionScript">
@@ -3564,27 +3589,39 @@ renderSchedule();
 
   // ===== 4. ĐỒNG BỘ CHUNG 1 FILE JSON (TẤT CẢ MODULE) + TỰ ĐỘNG 1 TIẾNG/LẦN =====
   window.buildUnifiedBackupJson = async function() {
-    let leavesData = {};
+    let server = null;
     try {
-      const r = await fetch('/api/leaves');
-      const j = await r.json();
-      if (j && j.ok && j.data) leavesData = j.data;
+      const j = await (await fetch('/api/leaves')).json();
+      if (j && j.ok && j.data) server = j.data;
     } catch (e) {}
-
+    if (!server && !confirm('Không tải được dữ liệu máy chủ (tài khoản, đơn nghỉ, phép/bù, lịch sử). File sao lưu sẽ THIẾU các phần này. Vẫn sao lưu?')) {
+      throw new Error('Đã hủy sao lưu');
+    }
+    const state = JSON.parse(JSON.stringify(appState));
+    state.quotas = {};
+    quotaRowIds().forEach(id => { state.quotas[id] = getQuota(id); });
+    // Thống kê công theo từng tuần
+    const statistics = {};
+    Object.entries(state.cells).forEach(([wk, cells]) => {
+      const st = statistics[wk] = {};
+      Object.entries(cells).forEach(([k, list]) => {
+        if (/^(RATRUC|DI_HOC|CONG_TAC)_/.test(k)) return;
+        (list || []).forEach(n => {
+          const name = n.replace(' (kèm)', '');
+          st[name] = st[name] || { ca: 0, truc: 0 };
+          st[name][/^TRUC_/.test(k) ? 'truc' : 'ca']++;
+        });
+      });
+    });
     return {
-      schema: 'BVCT_XN_UNIFIED_BACKUP_V213',
+      schema: 'BVCT_XN_UNIFIED_BACKUP_V214',
       exportedAt: new Date().toISOString(),
+      serverDataIncluded: !!server,
       autoScheduleEnabled: getAutoEnabled(),
-      allowNegativeCompLeave: true,
-      weekAnchor: '2027-01-04',
-      // Lịch tuần/tháng, quản lý nhóm, tua trực & trực kèm, ma trận, thống kê công
-      scheduleState: window.appState || {},
-      // Tài khoản, lịch sử, ngày được bù, ngày phép & bù, đơn xin nghỉ
-      accounts: leavesData.accounts || (typeof cloudAccounts === 'object' ? cloudAccounts : {}),
-      leaveRequests: leavesData.requests || [],
-      leaveBalances: leavesData.balances || {},
-      compDays: leavesData.compDays || leavesData.holidays || [],
-      history: leavesData.history || leavesData.auditLog || []
+      scheduleState: state,      // lịch, nhóm, tua, ma trận, định mức, vị trí, phòng, sổ ngày được bù
+      statistics,
+      loginAccounts: AUTH_ACCOUNTS,
+      server: server || {}       // nguyên vẹn dữ liệu máy chủ: tài khoản, đơn nghỉ, phép/bù, lễ, lịch sử
     };
   };
 
