@@ -748,6 +748,13 @@ document.addEventListener('DOMContentLoaded', () => {
 .tab-ro table input,.tab-ro table select,.tab-ro .emp-edit,.tab-ro .matrix-x,.tab-ro .matrix-empty{pointer-events:none}
 body.no-sched-edit button[onclick^="runAuto"],body.not-admin #btnOpenChangePass,body.not-admin button[onclick="exportJSONBackup()"],body.not-admin button[onclick="openSyncModal()"],body.not-admin button[onclick="resetAllData()"]{display:none!important}
 </style>
+<style>
+.free-row td{background:#fff7ed}
+.free-row td.dept-side,#scheduleTable .free-row td.pos-name{background:#ffedd5;color:#9a3412;font-weight:800;font-size:12px}
+td.free-cell{text-align:left;vertical-align:top}
+.free-chip{display:inline-block;margin:1px;padding:1px 5px;border:1px solid #fdba74;border-radius:5px;background:#fff;font-size:12px;font-weight:700;text-transform:uppercase}
+@media print{.free-chip{font-size:9px}}
+</style>
 </head>
 <body>
 <div id="portalSwitchBar" style="background:#0f172a;color:#fff;padding:7px 16px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:12.5px;">
@@ -819,6 +826,7 @@ body.no-sched-edit button[onclick^="runAuto"],body.not-admin #btnOpenChangePass,
       <div style="text-align:center; font-family:'Times New Roman', serif; margin-bottom:8px;">
         <div style="font-size:16px; font-weight:bold;">BẢNG PHÂN CÔNG CÔNG VIỆC — KHOA XÉT NGHIỆM (BM.XN.006/04)</div>
         <div id="scheduleTitle" style="font-size:14px; font-style:italic; margin-top:2px;"></div>
+        <div id="weekMode" class="no-print" style="margin-top:6px;font-size:12px;"></div>
       </div>
       <div id="viewSwitch" class="no-print">
         <button type="button" data-v="phone" onclick="setGuestView('phone')">📱 Điện thoại</button>
@@ -851,15 +859,14 @@ body.no-sched-edit button[onclick^="runAuto"],body.not-admin #btnOpenChangePass,
       <div style="display:flex; gap:14px; flex-wrap:wrap; align-items:center; margin-bottom:14px;">
         <label>Ngày mốc xoay Tua: <input type="date" id="tuaAnchorDate" value="2027-01-01" onchange="if(!requireAuth()){renderTuaTab();return;} saveTuaSettings()"></label>
         <label><input type="checkbox" id="chkAutoTuaRotation" onchange="if(!requireAuth()){renderTuaTab();return;} saveTuaSettings()"> Tự động xoay 6 Tua trực</label>
-        <label><input type="checkbox" id="chkCompanionEnabled" onchange="if(!requireAuth()){renderTuaTab();return;} saveTuaSettings()"> Bật Nhóm Trực Kèm</label>
-        <label>Chế độ kèm:
-          <select id="selCompanionMode" onchange="if(!requireAuth()){renderTuaTab();return;} saveTuaSettings()">
-            <option value="parallel">Trực kèm song song</option>
-            <option value="rotate">Xoay vòng trực kèm</option>
-          </select>
-        </label>
+        <span class="hidden"><input type="checkbox" id="chkCompanionEnabled"><select id="selCompanionMode"><option value="parallel"></option></select></span>
       </div>
       <div class="grid-2" id="tuaContainer"></div>
+      <div class="toolbar" style="margin-top:16px;">
+        <div><strong style="font-size:15px;">TUA TRỰC KÈM (người xếp lịch tự sắp)</strong><div style="font-size:12px;color:var(--muted);">Bấm “Chọn NV” để xếp người vào tua. Trên lịch, ở hàng TRỰC KÈM bấm “Chọn tua kèm”; hôm sau tự vào RA TRỰC.</div></div>
+        <button class="primary sm edit-only" onclick="addKem()">+ Thêm tua kèm</button>
+      </div>
+      <div class="grid-2" id="kemContainer"></div>
     </div>
   </div>
 
@@ -1284,7 +1291,10 @@ function getTuaForDate(dateObj) {
 function renderWeekPills() {
   const box = document.getElementById('weekPills');
   box.innerHTML = '<span style="font-size:12px;color:var(--muted);margin-right:4px;">Chọn tuần:</span>';
-  for (let w = 1; w <= 4; w++) {
+  const y = appState.currentYear, mo = appState.currentMonth;
+  const nextFirst = isoDate(getWeekDates(mo === 12 ? y + 1 : y, mo % 12 + 1, 1)[0]);
+  const count = isoDate(getWeekDates(y, mo, 5)[0]) < nextFirst ? 5 : 4;
+  for (let w = 1; w <= count; w++) {
     const b = document.createElement('button');
     b.className = 'pill' + (appState.currentWeek === w ? ' active' : '');
     b.textContent = 'Tuần ' + w;
@@ -1468,7 +1478,7 @@ function saveQuotasConfig() {
   });
   appState.quotas = quotas;
   saveState();
-  if (canEdit('schedule') && localStorage.getItem('BM_XN_006_04_AUTO_SCHED') === '1') runAuto(autoScheduleWeek);
+  Object.keys(autoWeeks()).forEach(m => { if (m > isoDate(new Date())) autoWeeks()[m] = 'dinh-muc-moi'; });
   renderSchedule();
   toast('Đã lưu định mức');
 }
@@ -1494,7 +1504,7 @@ function leaveMap(date) {
   return map;
 }
 function hasAfternoon(id, day) {
-  if (id === 'TRUC') return true;
+  if (id === 'TRUC' || id === 'KEM') return true;
   if (day >= 5 || id === null || id === 'RATRUC' || /^(DI_HOC|CONG_TAC)$/.test(id)) return false;
   const q = getQuota(id);
   return q.c > 0 && q.rule !== 'morning_only';
@@ -1563,15 +1573,112 @@ function tuaIndexOf(list) {
   });
   return best;
 }
-function tuaMembers(t) {
-  return [...(t.members || []), ...(appState.companionEnabled ? (t.companions || []).map(c => c + ' (kèm)') : [])];
+function tuaMembers(t) { return [...(t.members || [])]; }
+// Danh sách trực kèm (lần đầu lấy từ phần kèm đã khai trong các tua)
+function kemList() {
+  if (!appState.kemList) {
+    const old = (appState.tuaList || []).filter(t => (t.companions || []).length).map(t => [...t.companions]);
+    appState.kemList = old.map((members, i) => ({ name: 'Tua Kèm ' + (i + 1), members }));
+  }
+  // Có sẵn 6 tua kèm như tua trực chính
+  if (!appState.kemSix) {
+    appState.kemList.forEach(t => { t.name = t.name.replace(/^Kèm (\d+)$/, 'Tua Kèm $1'); });
+    while (appState.kemList.length < 6) appState.kemList.push({ name: 'Tua Kèm ' + (appState.kemList.length + 1), members: [] });
+    appState.kemSix = true;
+  }
+  return appState.kemList;
 }
+function kemOnDate(date) {
+  const ds = isoDate(date);
+  for (const off of [0, -1, 1]) {
+    const m = new Date(date.getFullYear(), date.getMonth() + off, 1);
+    for (let w = 1; w <= 6; w++) {
+      const i = getWeekDates(m.getFullYear(), m.getMonth() + 1, w).findIndex(x => isoDate(x) === ds);
+      if (i < 0) continue;
+      const list = (appState.cells[`${m.getFullYear()}-${String(m.getMonth()+1).padStart(2,'0')}-W${w}`] || {})[`KEM_${i}`];
+      if (list && list.length) return list;
+    }
+  }
+  return [];
+}
+function openKemPicker(d) {
+  if (!requireAuth('schedule')) return;
+  document.getElementById('tuaPickTitle').textContent = `Chọn tua trực kèm — ngày thứ ${d + 1} của tuần`;
+  document.getElementById('tuaPickList').innerHTML = kemList().map((t, i) =>
+    `<button type="button" class="replace-btn" onclick="pickKem(${d}, ${i})"><span>${escHtml(t.name)}</span><span class="replace-meta">${t.members.map(escHtml).join('<br>') || 'Chưa có người'}</span></button>`
+  ).join('') + `<button type="button" class="replace-btn" onclick="pickKem(${d}, -1)"><span>Bỏ trống</span></button>`;
+  document.getElementById('tuaPickModal').classList.remove('hidden');
+}
+function pickKem(d, i) {
+  if (!requireAuth('schedule')) return;
+  appState.cells[weekKey(appState.currentWeek)][`KEM_${d}`] = i < 0 ? [] : [...kemList()[i].members];
+  document.getElementById('tuaPickModal').classList.add('hidden');
+  renderSchedule(); saveState();
+}
+function renderKemList() {
+  document.getElementById('kemContainer').innerHTML = kemList().map((t, i) => `
+    <div class="group-box">
+      <div class="group-box-head">
+        <input type="text" value="${escHtml(t.name)}" onchange="renameKem(${i}, this.value)" style="font-weight:700;width:130px">
+        <div style="display:flex;gap:4px;"><button class="sm edit-only" onclick="openKemModal(${i})">Chọn NV</button><button class="sm danger edit-only" onclick="removeKem(${i})">Xóa</button></div>
+      </div>
+      <div>${t.members.map(m => `<span class="chip">${escHtml(m)}</span>`).join('') || '<span style="color:#94a3b8;font-size:12px;">Chưa có người</span>'}</div>
+    </div>`).join('');
+}
+function addKem() {
+  if (!requireAuth()) return;
+  kemList().push({ name: 'Tua Kèm ' + (kemList().length + 1), members: [] }); saveState(); renderKemList();
+}
+function renameKem(i, name) {
+  if (!requireAuth() || !name.trim()) return renderKemList();
+  kemList()[i].name = name.trim(); saveState(); renderKemList();
+}
+function removeKem(i) {
+  if (!requireAuth() || !confirm('Xóa danh sách "' + kemList()[i].name + '"?')) return;
+  kemList().splice(i, 1); saveState(); renderKemList();
+}
+function openKemModal(i) {
+  if (!requireAuth()) return;
+  const t = kemList()[i];
+  modalContext = { type: 'kem', i };
+  document.getElementById('modalTitle').textContent = t.name + ' — Trực kèm';
+  document.getElementById('modalSearch').value = '';
+  renderModalItems(new Set(t.members), -1);
+  document.getElementById('cellModal').classList.remove('hidden');
+}
+
+// ===== CHƯA CÓ LỊCH =====
+// Buổi mà một phân công bao phủ: 'S', 'C' hoặc 'SC'
+function shiftsOf(id, i) {
+  if (id === 'NB_PHU') return 'S';
+  const q = getQuota(id);
+  if (!q.s && !q.c) return 'SC';
+  if (q.rule === 'morning_only') return 'S';
+  if (q.rule === 'afternoon_only') return 'C';
+  if (q.rule === 'split_sc') return i < q.s ? 'S' : 'C';
+  if (q.rule === 'partial') return i < Math.min(q.s, q.c) ? 'SC' : q.s > q.c ? 'S' : 'C';
+  return q.s && q.c ? 'SC' : q.s ? 'S' : 'C';
+}
+function unscheduledOn(wk, d) {
+  const cells = appState.cells[wk], map = weekLeaveMap(d), have = {};
+  const add = (n, sh) => { const k = n.replace(' (kèm)', ''); have[k] = (have[k] || '') + sh; };
+  quotaRowIds().forEach(id => (cells[`${id}_${d}`] || []).forEach((n, i) => add(n, shiftsOf(id, i))));
+  ['DI_HOC', 'CONG_TAC', 'RATRUC'].forEach(k => (cells[`${k}_${d}`] || []).forEach(n => add(n, 'SC')));
+  const longOff = (appState.groups.find(g => g.name.toLowerCase().includes('nghỉ dài hạn')) || {}).members || [];
+  return appState.employees.filter(e => !longOff.includes(e) && map[e] !== 'full').map(e => {
+    const got = (have[e] || '') + (map[e] === 'pm' ? 'C' : '');
+    const s = got.includes('S'), c = got.includes('C');
+    return s && c ? null : { name: e, miss: s ? 'C' : c ? 'S' : '' };
+  }).filter(Boolean);
+}
+
 function syncRaTruc(wk) {
   const dates = getWeekDates(appState.currentYear, appState.currentMonth, appState.currentWeek);
   const cells = appState.cells[wk];
   dates.forEach((date, d) => {
     const prev = new Date(date); prev.setDate(prev.getDate() - 1);
-    cells[`RATRUC_${d}`] = [...(d ? cells[`TRUC_${d - 1}`] || [] : trucOnDate(prev))];
+    cells[`RATRUC_${d}`] = [...new Set([...(d ? cells[`TRUC_${d - 1}`] || [] : trucOnDate(prev)),
+      ...(d ? cells[`KEM_${d - 1}`] || [] : kemOnDate(prev))])];
   });
 }
 function isRaTruc(name, day) {
@@ -1612,15 +1719,18 @@ function makeFullDay(id, d, i) {
   if (!requireAuth()) return;
   const list = appState.cells[weekKey(appState.currentWeek)][`${id}_${d}`];
   list.unshift(...list.splice(i, 1));
+  markManual(`${id}_${d}`);
   renderSchedule();
   saveState();
 }
 
 function renderSchedule() {
   renderWeekPills();
+  ensureAutoUpTo(mondayOfView());
   const wk = weekKey(appState.currentWeek);
   if (!appState.cells[wk]) appState.cells[wk] = {};
   syncRaTruc(wk);
+  renderAutoState();
   const dates = getWeekDates(appState.currentYear, appState.currentMonth, appState.currentWeek);
   const dayNames = ['Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7', 'Chủ nhật'];
   document.getElementById('scheduleTitle').textContent =
@@ -1634,10 +1744,16 @@ function renderSchedule() {
   html += '</tr></thead><tbody>';
 
   // TRUC -> RA TRUC rows
-  html += '<tr class="truc-row"><td class="dept-side dept-truc" rowspan="2">TRỰC</td><td class="pos-name" style="background:var(--truc-bg);">TRỰC</td><td class="mono">—</td>';
+  html += '<tr class="truc-row"><td class="dept-side dept-truc" rowspan="3">TRỰC</td><td class="pos-name" style="background:var(--truc-bg);">TRỰC</td><td class="mono">—</td>';
   for (let d = 0; d < 7; d++) {
     const list = appState.cells[wk][`TRUC_${d}`] || [];
     html += `<td class="cell-click">${renderFramedCell('TRUC', d, 'TRỰC', list)}</td>`;
+  }
+  html += '</tr>';
+
+  html += '<tr class="truc-row"><td class="pos-name" style="background:var(--truc-bg);">TRỰC KÈM</td><td class="mono">—</td>';
+  for (let d = 0; d < 7; d++) {
+    html += `<td class="cell-click">${renderFramedCell('KEM', d, 'TRỰC KÈM', appState.cells[wk][`KEM_${d}`] || [])}<button type="button" class="cell-add-btn" onclick="event.stopPropagation(); openKemPicker(${d})">Chọn tua kèm</button></td>`;
   }
   html += '</tr>';
 
@@ -1685,6 +1801,12 @@ function renderSchedule() {
       html += '<tr>' + (n === 0 ? `<td class="dept-side ${dr.cls}" rowspan="${arr.length}">${escHtml(deptName(deptRanges.indexOf(dr)).toUpperCase())}</td>` : '') + row(id);
     });
   });
+  html += '<tr class="free-row"><td class="dept-side">CHƯA XẾP</td><td class="pos-name">CHƯA CÓ LỊCH</td><td class="mono">—</td>';
+  for (let d = 0; d < 7; d++) {
+    const list = d < 5 ? unscheduledOn(wk, d) : [];
+    html += `<td class="free-cell">${list.map(x => `<span class="free-chip">${shortName(x.name)}${x.miss ? ` <span class="${x.miss === 'C' ? 'c-mark' : 's-mark'}">(${x.miss})</span>` : ''}</span>`).join('')}</td>`;
+  }
+  html += '</tr>';
   document.getElementById('scheduleTable').innerHTML = html + '</tbody>';
   if (window.appendLeaveRows) window.appendLeaveRows();
 }
@@ -1714,16 +1836,118 @@ function applyTuaToWeek(silent) {
   if (!silent) toast('Đã nạp 6 Tua trực & tự động tính RA TRỰC');
 }
 
-function autoScheduleWeek() {
+// ===== XẾP LỊCH TỰ ĐỘNG NỐI TIẾP SAU TUẦN XẾP TAY =====
+const mondayOfView = () => isoDate(getWeekDates(appState.currentYear, appState.currentMonth, appState.currentWeek)[0]);
+const manualWeeks = () => appState.manualWeeks || (appState.manualWeeks = {});
+const autoWeeks = () => appState.autoWeeks || (appState.autoWeeks = {});
+// Tuần xếp tay gần nhất đứng trước một tuần
+const anchorBefore = monday => Object.keys(manualWeeks()).filter(m => m < monday).sort().pop() || '';
+const isPosKey = k => !/^(TRUC|KEM|RATRUC|DI_HOC|CONG_TAC)_/.test(k);
+// Sửa tay một ô vị trí thì tuần đó thành tuần xếp tay
+function markManual(key) {
+  if (!isPosKey(key)) return;
+  const m = mondayOfView();
+  manualWeeks()[m] = true;
+  delete autoWeeks()[m];
+}
+// Khóa tuần (tháng + số tuần) ứng với một ngày thứ Hai
+function weekPlaceOf(monday) {
+  const d = new Date(monday + 'T00:00:00');
+  let best = null;
+  for (const off of [0, 1]) {
+    const m = new Date(d.getFullYear(), d.getMonth() + off, 1);
+    for (let w = 1; w <= 6; w++) {
+      if (isoDate(getWeekDates(m.getFullYear(), m.getMonth() + 1, w)[0]) !== monday) continue;
+      if (!best || w < best.w) best = { y: m.getFullYear(), m: m.getMonth() + 1, w };
+    }
+  }
+  return best;
+}
+function addWeeks(monday, n) {
+  const d = new Date(monday + 'T00:00:00'); d.setDate(d.getDate() + 7 * n);
+  return isoDate(d);
+}
+// Tự xếp lần lượt mọi tuần sau tuần xếp tay, cho đến tuần cần xem
+function ensureAutoUpTo(target) {
+  if (!appState.autoSchedule || !canEdit('schedule') || !window.cachedLeaves) return false;
+  const anchor = anchorBefore(addWeeks(target, 1));
+  if (!anchor) return false;
+  const keep = [appState.currentYear, appState.currentMonth, appState.currentWeek];
+  let changed = false;
+  for (let monday = addWeeks(anchor, 1), i = 0; monday <= target && i < 60; monday = addWeeks(monday, 1), i++) {
+    const place = weekPlaceOf(monday);
+    if (!place || manualWeeks()[monday]) continue;
+    [appState.currentYear, appState.currentMonth, appState.currentWeek] = [place.y, place.m, place.w];
+    const cells = appState.cells[weekKey(place.w)] || {};
+    const hasData = Object.keys(cells).some(k => isPosKey(k) && (cells[k] || []).length);
+    // Tuần đã có dữ liệu mà không phải do tự động tạo thì giữ nguyên
+    const stale = monday in autoWeeks() ? autoWeeks()[monday] !== anchor : !hasData;
+    if (!stale) continue;
+    fillWeek(true);
+    autoWeeks()[monday] = anchor;
+    changed = true;
+  }
+  [appState.currentYear, appState.currentMonth, appState.currentWeek] = keep;
+  if (changed) saveState();
+  return changed;
+}
+async function toggleAutoSchedule(box) {
+  if (!requireAdmin()) { box.checked = !!appState.autoSchedule; return; }
+  appState.autoSchedule = box.checked;
+  if (box.checked) {
+    if (window.refreshLeaves) await window.refreshLeaves();
+    if (!Object.keys(manualWeeks()).length) {
+      const cells = appState.cells[weekKey(appState.currentWeek)] || {};
+      if (Object.keys(cells).some(k => isPosKey(k) && (cells[k] || []).length)
+        && confirm('Chưa có tuần nào được đánh dấu xếp tay.\nLấy tuần đang xem làm tuần xếp tay, các tuần sau tự xếp?')) {
+        manualWeeks()[mondayOfView()] = true;
+      } else toast('Hãy xếp tay một tuần, các tuần sau sẽ tự xếp');
+    }
+  }
+  saveState();
+  renderSchedule();
+}
+function toggleManualWeek() {
   if (!requireAuth('schedule')) return;
+  const m = mondayOfView();
+  if (manualWeeks()[m]) {
+    delete manualWeeks()[m];
+    autoWeeks()[m] = '';
+  } else {
+    manualWeeks()[m] = true;
+    delete autoWeeks()[m];
+  }
+  saveState();
+  renderSchedule();
+}
+function renderAutoState() {
+  const box = document.getElementById('chkAutoSchedV213');
+  if (box) {
+    box.checked = !!appState.autoSchedule;
+    box.disabled = !isAdminUser();
+    box.parentNode.title = isAdminUser() ? 'Các tuần sau tuần xếp tay gần nhất sẽ được tự xếp' : 'Chỉ tài khoản admin được bật/tắt';
+  }
+  const tag = document.getElementById('weekMode');
+  if (!tag) return;
+  const m = mondayOfView(), manual = !!manualWeeks()[m];
+  const text = manual ? '✍ Tuần xếp tay' : appState.autoSchedule && autoWeeks()[m] ? '⚙ Tuần tự động xếp' : '';
+  tag.innerHTML = !isLoggedIn || !canEdit('schedule') ? ''
+    : `<span class="week-mode ${manual ? 'manual' : ''}">${text}</span> <button type="button" class="sm" onclick="toggleManualWeek()">${manual ? 'Bỏ đánh dấu xếp tay' : 'Đánh dấu là tuần xếp tay'}</button>`;
+}
+
+function fillWeek(rotate) {
   const wk = weekKey(appState.currentWeek);
   const old = appState.cells[wk] || {};
   const next = {};
-  Object.keys(old).forEach(k => { if (/^(DI_HOC|CONG_TAC|TRUC|RATRUC)_/.test(k)) next[k] = old[k]; });
+  Object.keys(old).forEach(k => { if (/^(DI_HOC|CONG_TAC|TRUC|KEM|RATRUC)_/.test(k)) next[k] = old[k]; });
   appState.cells[wk] = next;
-  if (appState.autoTuaRotation) {
+  if (appState.autoTuaRotation || rotate) {
+    // Nối tiếp vòng tua từ ngày trực liền trước
     getWeekDates(appState.currentYear, appState.currentMonth, appState.currentWeek).forEach((date, d) => {
-      if (!(next[`TRUC_${d}`] || []).length) next[`TRUC_${d}`] = tuaMembers(getTuaForDate(date));
+      if ((next[`TRUC_${d}`] || []).length) return;
+      const prev = new Date(date); prev.setDate(prev.getDate() - 1);
+      const i = tuaIndexOf(d ? next[`TRUC_${d - 1}`] : trucOnDate(prev, true)), n = appState.tuaList.length;
+      next[`TRUC_${d}`] = tuaMembers(i >= 0 ? appState.tuaList[(i + 1) % n] : getTuaForDate(date));
     });
   }
   syncRaTruc(wk);
@@ -1775,6 +1999,17 @@ function autoScheduleWeek() {
     const afterFirst = new Set(used);
     fill(ids.filter(isPmOnly), e => !afterFirst.has(e) || (phu.has(e) && !base.has(e)), e => phu.has(e) ? 1 : 0);
   }
+}
+
+function autoScheduleWeek() {
+  if (!requireAuth('schedule')) return;
+  const m = mondayOfView();
+  if (manualWeeks()[m]) {
+    if (!confirm('Tuần này đang là tuần xếp tay. Xếp tự động sẽ ghi đè, tiếp tục?')) return;
+    delete manualWeeks()[m];
+  }
+  fillWeek();
+  autoWeeks()[m] = anchorBefore(m);
   saveState();
   renderSchedule();
   toast('Đã xếp xong lịch Tuần ' + appState.currentWeek);
@@ -1785,7 +2020,10 @@ function autoScheduleMonth() {
   const oldW = appState.currentWeek;
   for (let w = 1; w <= 5; w++) {
     appState.currentWeek = w;
-    autoScheduleWeek();
+    const m = mondayOfView();
+    if (manualWeeks()[m]) continue;   // không ghi đè tuần xếp tay
+    fillWeek();
+    autoWeeks()[m] = anchorBefore(m);
   }
   appState.currentWeek = oldW;
   saveState();
@@ -1797,6 +2035,9 @@ function clearCurrentWeek() {
   if (!requireAuth('schedule')) return;
   if (!confirm('Xóa toàn bộ phân công trong Tuần ' + appState.currentWeek + '?')) return;
   appState.cells[weekKey(appState.currentWeek)] = {};
+  const m = mondayOfView();
+  delete manualWeeks()[m];
+  autoWeeks()[m] = anchorBefore(m);   // để trống, không tự xếp lại ngay
   saveState();
   renderSchedule();
 }
@@ -1874,10 +2115,14 @@ function saveModal() {
     const max = modalContext.rowId === null ? 0 : quotaNeed(modalContext.rowId, day);
     if (max && checked.length > max) { alert(`Vượt định mức: đang chọn ${checked.length}, tối đa ${max} người.`); return; }
     appState.cells[modalContext.wk][modalContext.key] = checked;
+    markManual(modalContext.key);
     saveState(); renderSchedule();
   } else if (modalContext.type === 'group') {
     appState.groups[modalContext.gIdx].members = checked;
     saveState(); renderGroups();
+  } else if (modalContext.type === 'kem') {
+    kemList()[modalContext.i].members = checked;
+    saveState(); renderKemList();
   } else if (modalContext.type === 'tua') {
     appState.tuaList[modalContext.tIdx][modalContext.field] = checked;
     saveState(); renderTuaTab();
@@ -1923,6 +2168,7 @@ function saveTuaSettings() {
   saveState();
 }
 function renderTuaTab() {
+  renderKemList();
   document.getElementById('tuaAnchorDate').value = appState.tuaAnchorDate || '2027-01-01';
   document.getElementById('chkAutoTuaRotation').checked = !!appState.autoTuaRotation;
   document.getElementById('chkCompanionEnabled').checked = !!appState.companionEnabled;
@@ -1933,11 +2179,9 @@ function renderTuaTab() {
         <h3>${t.name}</h3>
         <div style="display:flex; gap:4px;">
           <button class="sm edit-only" onclick="openTuaModal(${ti}, 'members')">NV chính</button>
-          <button class="sm edit-only" onclick="openTuaModal(${ti}, 'companions')">Trực kèm</button>
         </div>
       </div>
       <div style="margin-bottom:6px;"><small style="color:#64748b;">Chính:</small> ${(t.members||[]).map(m => `<span class="chip">${m}</span>`).join('')}</div>
-      <div><small style="color:#b45309;">Kèm:</small> ${(t.companions||[]).length ? t.companions.map(m => `<span class="chip" style="border-color:#fde68a;background:#fffbeb;">${m}</span>`).join('') : '<span style="color:#94a3b8;font-size:12px;">Không có</span>'}</div>
     </div>
   `).join('');
 }
@@ -1956,6 +2200,7 @@ function renameEmployee(oldName, newName) {
     t.members = (t.members || []).map(m => m === oldName ? newName : m);
     t.companions = (t.companions || []).map(m => m === oldName ? newName : m);
   });
+  kemList().forEach(t => { t.members = t.members.map(m => m === oldName ? newName : m); });
   Object.values(appState.cells).forEach(wk => {
     Object.keys(wk).forEach(k => {
       wk[k] = (wk[k] || []).map(n => {
@@ -2011,7 +2256,7 @@ function renderStats(mode) {
     const obj = appState.cells[wk] || {};
     Object.keys(obj).forEach(k => {
       const list = obj[k] || [];
-      if (k.startsWith('TRUC_')) {
+      if (k.startsWith('TRUC_') || k.startsWith('KEM_')) {
         list.forEach(n => { const b = n.replace(' (kèm)',''); if (truc[b] !== undefined) truc[b]++; });
       } else if (!k.startsWith('RATRUC_')) {
         if (!/^(DI_HOC|CONG_TAC)_/.test(k)) list.forEach(n => { const b = n.replace(' (kèm)',''); if (ca[b] !== undefined) ca[b]++; });
@@ -2632,6 +2877,7 @@ function applyReplacement(newEmp) {
     list.push(finalName);
   }
   appState.cells[wk][key] = list;
+  markManual(key);
   saveState();
   closeReplaceModal();
   renderSchedule();
@@ -2646,6 +2892,7 @@ function offTargetEmployee() {
     list.splice(itemIndex, 1);
   }
   appState.cells[wk][key] = list;
+  markManual(key);
   saveState();
   closeReplaceModal();
   renderSchedule();
@@ -2676,6 +2923,8 @@ async function pushScheduleToCloud() {
   if (!isLoggedIn) return requireAuth();
   if (!PERM_TABS.some(([t]) => canEdit(t))) return toast('Tài khoản chỉ có quyền xem');
   try {
+    const now = new Date(); now.setDate(now.getDate() - ((now.getDay() + 6) % 7));
+    ensureAutoUpTo(addWeeks(isoDate(now), 8));
     const r = await fetch('/api/schedule', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -3694,19 +3943,6 @@ renderSchedule();
   // Always keep 4 visible week pills
   window.V213_VISIBLE_WEEKS = 4;
 
-  // ===== 2. NÚT GẠT "XẾP LỊCH TỰ ĐỘNG" =====
-  const AUTO_KEY = 'BM_XN_006_04_AUTO_SCHED';
-  function getAutoEnabled() {
-    return localStorage.getItem(AUTO_KEY) === '1';
-  }
-  function setAutoEnabled(val) {
-    localStorage.setItem(AUTO_KEY, val ? '1' : '0');
-    window.autoScheduleEnabled = !!val;
-    if (val && typeof window.runAutoScheduleIfEnabled === 'function') {
-      window.runAutoScheduleIfEnabled();
-    }
-  }
-
   // ===== 3. CHO PHÉP TÍNH ÂM NGÀY BÙ =====
   window.ALLOW_NEGATIVE_COMP_LEAVE = true;
   function highlightNegativeBalances() {
@@ -3739,7 +3975,7 @@ renderSchedule();
         (list || []).forEach(n => {
           const name = n.replace(' (kèm)', '');
           st[name] = st[name] || { ca: 0, truc: 0 };
-          st[name][/^TRUC_/.test(k) ? 'truc' : 'ca']++;
+          st[name][/^(TRUC|KEM)_/.test(k) ? 'truc' : 'ca']++;
         });
       });
     });
@@ -3747,7 +3983,7 @@ renderSchedule();
       schema: 'BVCT_XN_UNIFIED_BACKUP_V214',
       exportedAt: new Date().toISOString(),
       serverDataIncluded: !!server,
-      autoScheduleEnabled: getAutoEnabled(),
+      autoScheduleEnabled: !!appState.autoSchedule,
       scheduleState: state,      // lịch, nhóm, tua, ma trận, định mức, vị trí, phòng, sổ ngày được bù
       statistics,
       loginAccounts: AUTH_ACCOUNTS,
@@ -3794,10 +4030,9 @@ renderSchedule();
     bar.id = 'v213ControlBar';
     bar.className = 'edit-only';
 
-    const checked = getAutoEnabled() ? 'checked' : '';
     bar.innerHTML = `
       <label class="v213-toggle" title="Tick vào để phần mềm tự xếp theo cấu hình; bỏ tick để chỉnh tay (kể cả ngày nghỉ bù)">
-        <input type="checkbox" id="chkAutoSchedV213" ${checked}>
+        <input type="checkbox" id="chkAutoSchedV213" disabled>
         XẾP LỊCH TỰ ĐỘNG
       </label>
       
@@ -3807,7 +4042,8 @@ renderSchedule();
 
     const chk = document.getElementById('chkAutoSchedV213');
     if (chk) {
-      chk.addEventListener('change', (e) => setAutoEnabled(e.target.checked));
+      chk.addEventListener('change', () => toggleAutoSchedule(chk));
+      renderAutoState();
     }
   }
 
@@ -3860,6 +4096,9 @@ renderSchedule();
 
 
 
+<style id="weekModeStyle">
+.week-mode{font-weight:800;color:#0369a1;margin-right:6px}.week-mode.manual{color:#b45309}
+</style>
 <style id="v216Style">
 .v216-sync-scope {
   padding: 5px 8px;
